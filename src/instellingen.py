@@ -1,0 +1,648 @@
+#!/usr/bin/python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Instellingenvenster voor de Wacom Intuos4. Elke wijziging werkt meteen."""
+import json, math, os, sys
+sys.dont_write_bytecode = True
+import intuos4 as kern
+from gi.repository import Gtk, Gdk, GdkPixbuf, Gio, GLib
+from PIL import Image
+from Xlib import display
+from taal import T
+
+RINGKEUZES = [[T('Scrollen'), 'w4', 'w5', 2], [T('Zoomen (Ctrl + wiel)'), 'Control_L+w5', 'Control_L+w4', 3],
+              [T('Zoomen (wiel)'), 'w5', 'w4', 3], [T('Zoomen (Alt + wiel)'), 'Alt_L+w5', 'Alt_L+w4', 3],
+              [T('Tabbladen'), 'Control_L+Prior', 'Control_L+Next', 6], ['Volume', 'VolOmlaag', 'VolOmhoog', 3],
+              [T('Lagen (Page Up/Down)'), 'Next', 'Prior', 5],
+              [T('Lagen (Alt + [ ])'), 'Alt_L+bracketleft', 'Alt_L+bracketright', 5],
+              [T('Penseelgrootte ([ ])'), 'bracketleft', 'bracketright', 2],
+              [T('Ongedaan / opnieuw (Ctrl + Y)'), 'Control_L+z', 'Control_L+y', 6],
+              [T('Ongedaan / opnieuw (Ctrl + Shift + Z)'), 'Control_L+z', 'Control_L+Shift_L+z', 6],
+              [T('Canvas draaien (4 en 6)'), '4', '6', 3], [T('Beeld draaien (cijferblok)'), 'KP_4', 'KP_6', 3]]
+MODS = {'Control_R': 'Control_L', 'Shift_R': 'Shift_L', 'Alt_R': 'Alt_L', 'Super_R': 'Super_L', 'Meta_L': 'Alt_L',
+        'Control_L': 'Control_L', 'Shift_L': 'Shift_L', 'Alt_L': 'Alt_L', 'Super_L': 'Super_L'}
+VOLG = ['Control_L', 'Shift_L', 'Alt_L', 'Super_L']
+
+
+class Opnemer(Gtk.Dialog):
+    """Vraagt om een toetscombinatie op het toetsenbord."""
+    def __init__(self, ouder):
+        super().__init__(title=T('Toetsen kiezen'), transient_for=ouder, modal=True)
+        self.add_button(T('Annuleren'), Gtk.ResponseType.CANCEL).set_can_focus(False)
+        self.lbl = Gtk.Label(label=T('Druk op de toets of combinatie…\n\nVoor alleen Shift, Ctrl of Alt: druk die in en laat los.'),
+                             margin=30, justify=Gtk.Justification.CENTER)
+        self.get_content_area().add(self.lbl)
+        self.in_, self.combi = [], ''
+        self.connect('key-press-event', self.neer)
+        self.connect('key-release-event', self.los)
+        self.connect('map-event', self.grijp)
+        self.show_all()
+
+    def grijp(self, *_):
+        self.get_display().get_default_seat().grab(self.get_window(), Gdk.SeatCapabilities.KEYBOARD,
+                                                   True, None, None, None)
+
+    def naam(self, e):
+        km = Gdk.Keymap.get_for_display(self.get_display())
+        _, sym, *_r = km.translate_keyboard_state(e.hardware_keycode, 0, e.group)
+        return Gdk.keyval_name(sym) or ''
+
+    def klaar(self, delen):
+        self.get_display().get_default_seat().ungrab()
+        self.combi = '+'.join([m for m in VOLG if m in delen] + [d for d in delen if d not in VOLG])
+        self.response(Gtk.ResponseType.OK)
+
+    def neer(self, _, e):
+        n = self.naam(e)
+        m = MODS.get(n)
+        if m:
+            if m not in self.in_:
+                self.in_.append(m)
+            self.lbl.set_text(kern.toetsnaam('+'.join(self.in_)) + ' + …')
+        elif n and kern.keysym(n):
+            self.klaar(self.in_ + [n])
+        return True
+
+    def los(self, _, e):
+        if self.in_ and MODS.get(self.naam(e)):
+            self.klaar(list(self.in_))
+        return True
+
+    @classmethod
+    def vraag(cls, ouder):
+        d = cls(ouder)
+        ok = d.run() == Gtk.ResponseType.OK
+        d.get_display().get_default_seat().ungrab()
+        combi = d.combi
+        d.destroy()
+        return combi if ok else None
+
+
+def x_vensters():
+    """De programma's die nu open zijn."""
+    klassen = set()
+    try:
+        d = display.Display()
+        lijst = d.screen().root.get_full_property(d.intern_atom('_NET_CLIENT_LIST'), 0)
+        for w in lijst.value:
+            try:
+                k = d.create_resource_object('window', w).get_wm_class()
+            except Exception:
+                continue
+            if k:
+                klassen.add(k[1])
+        d.close()
+    except Exception as e:
+        print(e)
+    return klassen
+
+
+def plaatje(tekst, b=102, h=54):
+    im = Image.new('L', (68, 36), 60)
+    im.paste(kern.oled_plaatje(tekst), (2, 2))
+    im = im.convert('RGB').resize((b, h), Image.LANCZOS)
+    return GdkPixbuf.Pixbuf.new_from_bytes(GLib.Bytes.new(im.tobytes()), GdkPixbuf.Colorspace.RGB,
+                                           False, 8, b, h, 3 * b)
+
+
+def rooster():
+    return Gtk.Grid(row_spacing=8, column_spacing=12, margin=18)
+
+
+class Sleepvlak(Gtk.DrawingArea):
+    """Tekening op schaal waarin je met slepen een vlak kiest."""
+    def __init__(self, ruimte, blokken, vlak, klaar=None, licht=None, hoogte=130,
+                 kader=None, onder=None):
+        super().__init__()
+        self.ruimte, self.blokken, self.vlak, self.klaar, self.licht = ruimte, blokken, vlak, klaar, licht
+        self.kader, self.onder = kader or ruimte, onder     # kader: alles wat getekend wordt; onder: achtergrond
+        self.schaal = min(400 / self.kader[2], hoogte / self.kader[3])
+        self.set_size_request(round(self.kader[2] * self.schaal) + 4, round(self.kader[3] * self.schaal) + 4)
+        self.set_halign(Gtk.Align.START)
+        self.begin = None
+        self.connect('draw', self.teken)
+        if klaar:
+            self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK
+                            | Gdk.EventMask.BUTTON_MOTION_MASK)
+            self.connect('button-press-event', self.neer)
+            self.connect('motion-notify-event', self.beweeg)
+            self.connect('button-release-event', self.los)
+
+    def punt(self, e):
+        x, y, b, h = self.ruimte
+        return (min(max((e.x - 2) / self.schaal + self.kader[0], x), x + b),
+                min(max((e.y - 2) / self.schaal + self.kader[1], y), y + h))
+
+    def neer(self, _, e):
+        self.begin, self.oud = self.punt(e), self.vlak
+
+    def beweeg(self, _, e):
+        if self.begin:
+            (a, b), (c, d) = self.begin, self.punt(e)
+            self.vlak = (min(a, c), min(b, d), abs(a - c), abs(b - d))
+            self.queue_draw()
+
+    def los(self, _, e):
+        if not self.begin:
+            return
+        self.begin = None
+        if self.vlak[2] < self.ruimte[2] * .04 or self.vlak[3] < self.ruimte[3] * .04:
+            self.vlak = self.oud        # te klein, waarschijnlijk een losse klik
+        elif self.vlak != self.oud:
+            self.klaar(self.vlak)
+        self.queue_draw()
+
+    def teken(self, _, cr):
+        k = self.schaal
+
+        def blok(v):
+            cr.rectangle((v[0] - self.kader[0]) * k + 2.5, (v[1] - self.kader[1]) * k + 2.5, v[2] * k - 1, v[3] * k - 1)
+        if self.onder:
+            self.onder(cr, self.kader[2] * k, self.kader[3] * k)
+        cr.set_line_width(1)
+        for v, naam in self.blokken:
+            blok(v)
+            cr.set_source_rgb(.16, .16, .18)
+            cr.fill_preserve()
+            cr.set_source_rgb(.5, .5, .55)
+            cr.stroke()
+        for v, vul in ((self.licht and self.licht(), .15), (self.vlak, .45)):
+            if v:
+                blok(v)
+                cr.set_source_rgba(.3, .5, .95, vul)
+                cr.fill_preserve()
+                cr.set_source_rgb(.45, .62, 1)
+                cr.stroke()
+        cr.set_source_rgb(1, 1, 1)
+        cr.set_font_size(12)
+        for v, naam in self.blokken:
+            t = cr.text_extents(naam)
+            cr.move_to((v[0] + v[2] / 2 - self.kader[0]) * k - t.width / 2, (v[1] + v[3] / 2 - self.kader[1]) * k + 5)
+            cr.show_text(naam)
+
+
+def teken_tablet(knoppen, links):
+    """Maakt een tekenfunctie voor de Intuos4: behuizing, knoppen, schermpjes en ring."""
+    labels = [plaatje(k[0], 34, 17) for k in knoppen]
+
+    def rond(cr, x, y, b, h, r):
+        cr.new_sub_path()
+        for mx, my, a in ((x + b - r, y + r, -1), (x + b - r, y + h - r, 0), (x + r, y + h - r, 1), (x + r, y + r, 2)):
+            cr.arc(mx, my, r, a * math.pi / 2, (a + 1) * math.pi / 2)
+        cr.close_path()
+
+    def teken(cr, b, h):
+        rond(cr, 2, 2, b, h, 13)
+        cr.set_source_rgb(.1, .1, .11)
+        cr.fill_preserve()
+        cr.set_source_rgb(.36, .36, .4)
+        cr.set_line_width(1.2)
+        cr.stroke()
+        strook = b * .19                # glanzende strook met de knoppen
+        x0 = b - strook + 2 if links else 2
+        rond(cr, x0 + 3, 6, strook - 6, h - 8, 9)
+        cr.set_source_rgb(.05, .05, .06)
+        cr.fill()
+        mx, my, r = x0 + strook / 2, h / 2 + 2, h * .115
+        vrij = h / 2 - r - 16           # ruimte boven en onder de ring
+        for i, im in enumerate(labels):
+            y = 10 + (i + .5) * vrij / 4 if i < 4 else my + r + 8 + (i - 3.5) * vrij / 4
+            kb = strook - 34 - 18       # knop zit aan de buitenkant, schermpje aan de binnenkant
+            kx, sx = (x0 + strook - 7 - kb, x0 + 8) if links else (x0 + 7, x0 + strook - 8 - 34)
+            rond(cr, kx, y - vrij / 8 + 2, kb, vrij / 4 - 4, 3)
+            cr.set_source_rgb(.24, .24, .27)
+            cr.fill()
+            Gdk.cairo_set_source_pixbuf(cr, im, sx, y - 8.5)
+            cr.paint()
+        cr.new_path()
+        for straal, kleur in ((r, .27), (r * .5, .12), (r * .42, .33)):
+            cr.arc(mx, my, straal, 0, 2 * math.pi)
+            cr.set_source_rgb(kleur, kleur, kleur + .03)
+            cr.fill()
+        for i in range(4):              # de vier ledjes; het bovenste hoort bij functie 1
+            cr.arc(mx + (-1 if links else 1) * (r + 5) * math.cos((i - 1.5) * .42),
+                   my + (r + 5) * math.sin((i - 1.5) * .42), 1.8, 0, 2 * math.pi)
+            cr.set_source_rgb(*((.55, .78, 1) if i == 0 else (.3, .3, .34)))
+            cr.fill()
+    return teken
+
+
+class Instellingen(Gtk.ApplicationWindow):
+    def __init__(self, app):
+        super().__init__(application=app, title='Wacom Intuos4', default_width=680)
+        self.set_icon_name('input-tablet')
+        self.cfg, self.prof, self.wacht = kern.laad(), 'standaard', None
+        kern.vind_tablet(self.cfg['linkshandig'])
+        hb = Gtk.Box(spacing=8, margin=12)
+        hb.pack_start(Gtk.Label(label=T('Instellingen voor')), False, False, 0)
+        self.kies = Gtk.ComboBoxText()
+        self.kies.connect('changed', self.ander_profiel)
+        hb.pack_start(self.kies, False, False, 0)
+        for icoon, tip, fn in (('list-add-symbolic', T('Programma toevoegen'), self.erbij),
+                               ('list-remove-symbolic', T('Dit programma verwijderen'), self.eraf)):
+            b = Gtk.Button.new_from_icon_name(icoon, Gtk.IconSize.BUTTON)
+            b.set_tooltip_text(tip)
+            b.connect('clicked', fn)
+            hb.pack_start(b, False, False, 0)
+        self.min = b
+        self.nb = Gtk.Notebook(margin_start=12, margin_end=12)
+        self.paden = []
+        for naam in (T('Knoppen'), 'Ring', T('Scherm'), T('Radiaalmenu'), T('Schermpjes')):
+            vak = Gtk.Box()
+            self.paden.append(vak)
+            self.nb.append_page(vak, Gtk.Label(label=naam))
+        onder = Gtk.Box(spacing=8, margin=12)
+        b = Gtk.Button(label=T('Standaard herstellen…'))
+        b.connect('clicked', self.herstel)
+        onder.pack_start(b, False, False, 0)
+        onder.pack_start(Gtk.Label(label=T('Wijzigingen werken meteen')), False, False, 8)
+        b = Gtk.Button(label=T('Sluiten'))
+        b.connect('clicked', lambda _: self.close())
+        onder.pack_end(b, False, False, 0)
+        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        for w, vul in ((hb, False), (self.nb, True), (onder, False)):
+            v.pack_start(w, vul, vul, 0)
+        self.add(v)
+        self.connect('delete-event', lambda *_: self.bewaar() and False)
+        self.vul_profielen()
+        self.show_all()
+
+    # --- opslaan
+    def straks(self):
+        if self.wacht:
+            GLib.source_remove(self.wacht)
+        self.wacht = GLib.timeout_add(400, self.bewaar)
+
+    def bewaar(self):
+        if self.wacht:
+            GLib.source_remove(self.wacht)
+            self.wacht = None
+            tmp = kern.CONFIG + '.nieuw'
+            with open(tmp, 'w') as f:
+                json.dump(self.cfg, f, indent=1, ensure_ascii=False)
+            os.replace(tmp, kern.CONFIG)
+        return False
+
+    # --- programma's
+    def vul_profielen(self):
+        self.kies.handler_block_by_func(self.ander_profiel)
+        self.kies.remove_all()
+        for k, p in self.cfg['programmas'].items():
+            self.kies.append(k, kern.NAMEN[k] if k == 'standaard' else p['naam'])
+        self.kies.handler_unblock_by_func(self.ander_profiel)
+        self.kies.set_active_id(self.prof)
+
+    def ander_profiel(self, _):
+        self.prof = self.kies.get_active_id() or 'standaard'
+        self.min.set_sensitive(self.prof != 'standaard')
+        self.bouw()
+
+    def erbij(self, _):
+        klassen = {k: k for k in (kern._wl().vensters() if kern.WAYLAND else x_vensters())
+                   if k.lower() not in ('nemo-desktop', 'instellingen.py', 'intuos4-instellingen')}
+        dlg = Gtk.Dialog(title=T('Programma toevoegen'), transient_for=self, modal=True)
+        dlg.add_buttons(T('Annuleren'), Gtk.ResponseType.CANCEL, T('Toevoegen'), Gtk.ResponseType.OK)
+        box = dlg.get_content_area()
+        box.set_spacing(10)
+        box.add(Gtk.Label(label=T('Kies een programma dat nu open is:'), margin=12))
+        c = Gtk.ComboBoxText(margin=12)
+        for k in sorted(klassen, key=str.lower):
+            c.append(k, k.split('.')[-1].capitalize())
+        c.set_active(0)
+        box.add(c)
+        dlg.show_all()
+        if dlg.run() == Gtk.ResponseType.OK and c.get_active_id():
+            zoek = c.get_active_id().lower()
+            bestaand = next((n for n, p in self.cfg['programmas'].items()
+                             if n != 'standaard' and p['zoek'].lower() in zoek), None)
+            if not bestaand:
+                self.cfg['programmas'][zoek] = {
+                    'naam': c.get_active_text(), 'zoek': zoek, 'knoppen': None,
+                    'ring': json.loads(json.dumps(self.cfg['programmas']['standaard']['ring']))}
+                self.straks()
+            self.prof = bestaand or zoek
+            self.vul_profielen()
+        dlg.destroy()
+
+    def vraag(self, tekst, ja):
+        m = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.QUESTION, text=tekst)
+        m.add_buttons(T('Annuleren'), Gtk.ResponseType.CANCEL, ja, Gtk.ResponseType.OK)
+        r = m.run() == Gtk.ResponseType.OK
+        m.destroy()
+        return r
+
+    def eraf(self, _):
+        if self.prof != 'standaard' and self.vraag(
+                T('De instellingen voor %s verwijderen?') % self.cfg['programmas'][self.prof]['naam'], T('Verwijderen')):
+            del self.cfg['programmas'][self.prof]
+            self.prof = 'standaard'
+            self.straks()
+            self.vul_profielen()
+
+    def herstel(self, _):
+        if self.vraag(T('Alle Wacom-instellingen terugzetten naar de standaard?'), T('Terugzetten')):
+            self.cfg, self.prof = kern.standaard(), 'standaard'
+            self.straks()
+            self.vul_profielen()
+
+    # --- pagina's
+    def bouw(self):
+        for vak, fn in zip(self.paden, (self.p_knoppen, self.p_ring, self.p_scherm, self.p_menu, self.p_licht)):
+            for w in vak.get_children():
+                w.destroy()
+            vak.pack_start(fn(), True, True, 0)
+        self.nb.show_all()
+
+    def toetsknop(self, waarde, klaar):
+        b = Gtk.Button(label=kern.toetsnaam(waarde) or T('Kies toetsen…'))
+
+        def klik(_):
+            c = Opnemer.vraag(self)
+            if c:
+                b.set_label(kern.toetsnaam(c))
+                klaar(c)
+        b.connect('clicked', klik)
+        return b
+
+    def p_knoppen(self):
+        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        prof = self.cfg['programmas'][self.prof]
+        if self.prof != 'standaard':
+            ch = Gtk.CheckButton(label=T('Eigen knoppen voor ') + prof['naam'], active=prof['knoppen'] is not None,
+                                 margin_top=12, margin_start=18)
+
+            def om(c):
+                prof['knoppen'] = (json.loads(json.dumps(self.cfg['programmas']['standaard']['knoppen']))
+                                   if c.get_active() else None)
+                self.straks()
+                self.bouw()
+            ch.connect('toggled', om)
+            v.pack_start(ch, False, False, 0)
+        g = rooster()
+        g.set_sensitive(prof['knoppen'] is not None)
+        lijst = prof['knoppen'] or self.cfg['programmas']['standaard']['knoppen']
+        for x, t in enumerate((T('Schermpje'), T('Tekst'), T('Actie'), '')):
+            l = Gtk.Label(xalign=0)
+            l.set_markup('<b>%s</b>' % t)
+            g.attach(l, x, 0, 1, 1)
+        rij = 1
+        for i, k in enumerate(lijst):
+            if i == 4:
+                g.attach(Gtk.Label(label=T('— ring —')), 0, rij, 4, 1)
+                rij += 1
+            self.knoprij(g, rij, k)
+            rij += 1
+        v.pack_start(g, False, False, 0)
+        return v
+
+    def knoprij(self, g, rij, k):
+        im = Gtk.Image.new_from_pixbuf(plaatje(k[0]))
+        tekst = Gtk.Entry(text=k[0], width_chars=14, max_length=24, valign=Gtk.Align.CENTER,
+                          tooltip_text=T('Na een streepje of spatie mag de tekst naar de tweede regel'))
+        actie = Gtk.ComboBoxText(valign=Gtk.Align.CENTER)
+        for soort, oms, _ in kern.ACTIES:
+            actie.append(soort, oms)
+        actie.set_active_id(k[1])
+        extra = Gtk.Box(valign=Gtk.Align.CENTER, width_request=170)
+
+        def zet_extra():
+            for w in extra.get_children():
+                w.destroy()
+            if k[1] == 'toets':
+                def nieuw(c):
+                    oud = kern.toetsnaam(k[2]).replace(' ', '')
+                    k[2] = c
+                    if tekst.get_text() in ('', oud):
+                        tekst.set_text(kern.toetsnaam(c).replace(' ', ''))
+                    self.straks()
+                extra.pack_start(self.toetsknop(k[2], nieuw), True, True, 0)
+            elif k[1] == 'commando':
+                e = Gtk.Entry(text=k[2], placeholder_text=T('bijvoorbeeld krita'))
+                e.connect('changed', lambda e: (k.__setitem__(2, e.get_text()), self.straks()))
+                extra.pack_start(e, True, True, 0)
+            extra.show_all()
+
+        def ander(c):
+            k[1], k[2] = c.get_active_id(), ''
+            tekst.set_text(next(a[2] for a in kern.ACTIES if a[0] == k[1]))
+            zet_extra()
+            self.straks()
+
+        def getypt(e):
+            k[0] = e.get_text()
+            im.set_from_pixbuf(plaatje(k[0]))
+            self.straks()
+        actie.connect('changed', ander)
+        tekst.connect('changed', getypt)
+        zet_extra()
+        for x, w in enumerate((im, tekst, actie, extra)):
+            g.attach(w, x, rij, 1, 1)
+
+    def p_ring(self):
+        g = rooster()
+        ring = self.cfg['programmas'][self.prof]['ring']
+        for x, t in enumerate(('', T('Functie'), T('Linksom'), T('Rechtsom'), T('Snelheid'))):
+            l = Gtk.Label(xalign=0)
+            l.set_markup('<b>%s</b>' % t)
+            g.attach(l, x, 0, 1, 1)
+        for i in range(4):
+            self.ringrij(g, i, ring)
+        u = Gtk.Label(label=T('De middelste ringknop wisselt tussen deze functies. Ledje 1 is het bovenste.'), xalign=0)
+        g.attach(u, 0, 5, 5, 1)
+        return g
+
+    def ringrij(self, g, i, ring):
+        g.attach(Gtk.Label(label=T('Ledje %d') % (i + 1), xalign=0), 0, i + 1, 1, 1)
+        c = Gtk.ComboBoxText()
+        c.append('uit', T('Uit'))
+        for n, r in enumerate(RINGKEUZES):
+            c.append(str(n), r[0])
+        c.append('eigen', T('Eigen toetsen'))
+        f = ring[i]
+        c.set_active_id('uit' if not f else next(
+            (str(n) for n, r in enumerate(RINGKEUZES) if r[1:3] == f[1:3]), 'eigen'))
+        g.attach(c, 1, i + 1, 1, 1)
+
+        def anders(w):
+            k = w.get_active_id()
+            if k == 'uit':
+                if sum(1 for r in ring if r) < 2:       # minstens één functie blijft aan
+                    GLib.idle_add(self.bouw)
+                    return
+                ring[i] = None
+            elif k == 'eigen':
+                ring[i] = [T('Eigen toetsen')] + (ring[i] or RINGKEUZES[0])[1:]
+            else:
+                r = RINGKEUZES[int(k)]
+                ring[i] = [r[0].split(' (')[0]] + r[1:]
+            self.straks()
+            vul()
+        vakken = []
+
+        def vul():
+            for w in vakken:
+                w.destroy()
+            vakken.clear()
+            f = ring[i]
+            if not f:
+                return
+            for x in (1, 2):
+                if c.get_active_id() == 'eigen':
+                    w = self.toetsknop(f[x], lambda t, x=x: (f.__setitem__(x, t), self.straks()))
+                else:
+                    w = Gtk.Label(label=kern.toetsnaam(f[x]), xalign=0)
+                vakken.append(w)
+                g.attach(w, x + 1, i + 1, 1, 1)
+            s = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 1, 10, 1)
+            s.set_size_request(120, -1)
+            s.set_draw_value(False)
+            s.set_value(11 - f[3])
+            s.connect('value-changed', lambda s: (f.__setitem__(3, 11 - int(s.get_value())), self.straks()))
+            vakken.append(s)
+            g.attach(s, 4, i + 1, 1, 1)
+            g.show_all()
+        c.connect('changed', anders)
+        vul()
+
+    def p_scherm(self):
+        g = rooster()
+        prof = self.cfg['programmas'][self.prof]
+        rij = 0
+        if self.prof != 'standaard':
+            ch = Gtk.CheckButton(label=T('Eigen scherminstelling voor ') + prof['naam'], active=bool(prof.get('scherm')))
+
+            def om(c):
+                prof['scherm'] = json.loads(json.dumps(self.cfg['scherm'])) if c.get_active() else None
+                self.straks()
+                self.bouw()
+            ch.connect('toggled', om)
+            g.attach(ch, 0, 0, 2, 1)
+            rij = 1
+        sch = prof.get('scherm') or self.cfg['scherm']
+        vrij = self.prof == 'standaard' or bool(prof.get('scherm'))
+        pen = sch['modus'] == 'pen'
+
+        def zet(sleutel, waarde):
+            sch[sleutel] = waarde
+            self.straks()
+            GLib.idle_add(self.bouw)
+
+        def erbij(titel, w, aan=True):
+            nonlocal rij
+            w.set_sensitive(vrij and aan)
+            if titel:
+                g.attach(Gtk.Label(label=titel, xalign=0, valign=Gtk.Align.START, margin_top=6), 0, rij, 1, 1)
+            g.attach(w, 1, rij, 1, 1)
+            rij += 1
+
+        if self.prof == 'standaard':
+            c = Gtk.ComboBoxText(halign=Gtk.Align.START)
+            c.append('rechts', T('Rechtshandig: knoppen links'))
+            c.append('links', T('Linkshandig: knoppen rechts, tablet omgedraaid'))
+            hand = self.cfg['linkshandig']
+            c.set_active_id('links' if (kern.LINKS if hand is None else hand) else 'rechts')
+            c.connect('changed', lambda c: (self.cfg.__setitem__('linkshandig', c.get_active_id() == 'links'),
+                                            self.straks(), GLib.idle_add(self.bouw)))
+            erbij(T('Stand'), c)
+
+        c = Gtk.ComboBoxText(halign=Gtk.Align.START)
+        c.append('pen', T('Pen: elke plek op het tablet hoort bij een plek op het scherm'))
+        c.append('muis', T('Muis: oppakken en schuiven'))
+        c.set_active_id(sch['modus'])
+        c.connect('changed', lambda c: zet('modus', c.get_active_id()))
+        erbij(T('Werking'), c)
+
+        c = Gtk.ComboBoxText(halign=Gtk.Align.START)
+        keuzes = kern.doelen() + ([] if kern.WAYLAND else [('deel', T('Deel van het scherm'))])
+        for d, naam in keuzes:
+            c.append(d, naam)
+        if sch['doel'] not in dict(keuzes):
+            c.append(sch['doel'], sch['doel'] + T(' (niet aangesloten)'))
+        c.set_active_id(sch['doel'])
+        c.connect('changed', lambda c: zet('doel', c.get_active_id()))
+        erbij(T('Scherm'), c, pen)
+
+        b, h, x, y = kern.doelvlak('alles', sch['deel'])
+        db, dh, dx, dy = kern.doelvlak(sch['doel'], sch['deel'])
+        deel = sch['doel'] == 'deel'
+        erbij('', Sleepvlak((x, y, b, h), [((m[2], m[3], m[0], m[1]), naam) for _, naam, m in kern.monitoren()],
+                            (dx, dy, db, dh),
+                            (lambda v: zet('deel', [round(n) for n in v])) if deel else None), pen)
+        if deel:
+            erbij('', Gtk.Label(label=T('Sleep in de tekening om het deel te kiezen.'), xalign=0), pen)
+
+        v = sch['vlak']
+        tb, th = kern.TABLET
+
+        def echt():
+            l, t, r, o = kern.tabletvlak(sch['vlak'], db, dh, sch['verhouding'])
+            return l * tb, t * th, (r - l) * tb, (o - t) * th
+        hand = self.cfg['linkshandig']
+        links = kern.LINKS if hand is None else hand
+        smal, breed = tb * .13, tb * .33        # rand, en de kant met de knoppen
+        kader = (-smal if links else -breed, -th * .24, tb + smal + breed, th * 1.48)
+        knoppen = prof['knoppen'] or self.cfg['programmas']['standaard']['knoppen']
+        tab = Sleepvlak((0, 0, tb, th), [((0, 0, tb, th), '')], echt() if pen else None,
+                        lambda n: zet('vlak', [n[0] / tb, n[1] / th, (n[0] + n[2]) / tb, (n[1] + n[3]) / th]),
+                        lambda: (v[0] * tb, v[1] * th, (v[2] - v[0]) * tb, (v[3] - v[1]) * th),
+                        hoogte=225, kader=kader, onder=teken_tablet(knoppen, links))
+        erbij(T('Tabletvlak'), tab, pen)
+        if pen:
+            erbij('', Gtk.Label(label=T('Sleep in het werkvlak om een kleiner deel van het tablet te gebruiken.'), xalign=0))
+        h2 = Gtk.Box(spacing=12)
+        kn = Gtk.Button(label=T('Hele tablet'))
+        kn.connect('clicked', lambda _: zet('vlak', [0, 0, 1, 1]))
+        h2.pack_start(kn, False, False, 0)
+        vh = Gtk.CheckButton(label=T('Verhouding van het scherm behouden'), active=sch['verhouding'])
+        vh.connect('toggled', lambda c: zet('verhouding', c.get_active()))
+        h2.pack_start(vh, False, False, 0)
+        erbij('', h2, pen)
+
+        h3 = Gtk.Box(spacing=12)
+        alle = kern.doelen()
+        for d, naam in alle:
+            k = Gtk.CheckButton(label=naam, active=not sch['wissel'] or d in sch['wissel'])
+
+            def vink(c, d=d):
+                nu = set(sch['wissel'] or [n for n, _ in alle])
+                (nu.add if c.get_active() else nu.discard)(d)
+                zet('wissel', [n for n, _ in alle if n in nu])
+            k.connect('toggled', vink)
+            h3.pack_start(k, False, False, 0)
+        erbij(T('Schermwissel'), h3, len(alle) > 1)
+        return g
+
+    def p_menu(self):
+        g = rooster()
+        g.attach(Gtk.Label(label=
+            T('De acht vakken van het ronde menu, met de klok mee vanaf boven. Dit menu geldt voor alle programma\'s.'), xalign=0), 0, 0, 3, 1)
+        for i, k in enumerate(self.cfg['menu']):
+            e = Gtk.Entry(text=k[0], max_length=28)
+            e.connect('changed', lambda e, k=k: (k.__setitem__(0, e.get_text()), self.straks()))
+            g.attach(Gtk.Label(label=str(i + 1)), 0, i + 1, 1, 1)
+            g.attach(e, 1, i + 1, 1, 1)
+            g.attach(self.toetsknop(k[1], lambda c, k=k: (k.__setitem__(1, c), self.straks())), 2, i + 1, 1, 1)
+        return g
+
+    def p_licht(self):
+        g = rooster()
+        g.attach(Gtk.Label(label=T('Helderheid van de schermpjes')), 0, 0, 1, 1)
+        s = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 15, 1)
+        s.set_size_request(300, -1)
+        s.set_value(self.cfg['helderheid'])
+        s.connect('value-changed', lambda s: (self.cfg.__setitem__('helderheid', int(s.get_value())), self.straks()))
+        g.attach(s, 1, 0, 1, 1)
+        return g
+
+
+class App(Gtk.Application):
+    def __init__(self):
+        super().__init__(application_id='io.github.intuos4_linux.Instellingen')
+
+    def do_activate(self):
+        w = self.get_active_window() or Instellingen(self)
+        w.present_with_time(Gdk.CURRENT_TIME)
+
+
+if __name__ == '__main__':
+    GLib.set_prgname('intuos4-instellingen')
+    App().run()

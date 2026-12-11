@@ -1,0 +1,94 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Taal van het programma: Nederlands als de computer dat is, anders Engels."""
+import os
+
+EN = {
+    # knoppen en schermpjes
+    'Instel-lingen': 'Settings', 'Radiaal-menu': 'Radial menu', 'Precisie': 'Precision',
+    'Scherm-wissel': 'Display toggle', 'Pannen': 'Pan', 'Pen / muis': 'Pen / mouse', 'Start': 'Run',
+    'Middel-klik': 'Middle click', 'Rechts-klik': 'Right click', 'Dubbel-klik': 'Double click',
+    # acties
+    'Toets(en)…': 'Key(s)…', 'Programma starten…': 'Run program…', 'Knoppenoverzicht tonen': 'Show key overview',
+    'Radiaalmenu': 'Radial menu', 'Precisiestand': 'Precision mode', 'Schermwissel': 'Display toggle',
+    'Pen- of muismodus': 'Pen or mouse mode', 'Volgende ringfunctie': 'Next ring function',
+    'Middelklik': 'Middle click', 'Rechtsklik': 'Right click', 'Dubbelklik': 'Double click',
+    'Instellingenvenster openen': 'Open settings window', 'Niets': 'Nothing', 'Start ': 'Run ',
+    # radiaalmenu
+    'Kopiëren': 'Copy', 'Plakken': 'Paste', 'Opnieuw': 'Redo', 'Opslaan': 'Save', 'Alles selecteren': 'Select all',
+    'Verwijderen': 'Delete', 'Ongedaan maken': 'Undo', 'Knippen': 'Cut', 'Sluiten': 'Close',
+    # ring
+    'Scrollen': 'Scroll', 'Zoomen': 'Zoom', 'Tabbladen': 'Tabs', 'Lagen': 'Layers', 'Penseelgrootte': 'Brush size',
+    'Canvas draaien': 'Rotate canvas', 'Beeld draaien': 'Rotate view', 'Ongedaan / opnieuw': 'Undo / redo',
+    'Voorwerp omlaag / omhoog': 'Lower / raise object', 'Zoomen (Ctrl + wiel)': 'Zoom (Ctrl + wheel)',
+    'Zoomen (wiel)': 'Zoom (wheel)', 'Zoomen (Alt + wiel)': 'Zoom (Alt + wheel)',
+    'Lagen (Page Up/Down)': 'Layers (Page Up/Down)', 'Lagen (Alt + [ ])': 'Layers (Alt + [ ])',
+    'Penseelgrootte ([ ])': 'Brush size ([ ])', 'Ongedaan / opnieuw (Ctrl + Y)': 'Undo / redo (Ctrl + Y)',
+    'Ongedaan / opnieuw (Ctrl + Shift + Z)': 'Undo / redo (Ctrl + Shift + Z)',
+    'Canvas draaien (4 en 6)': 'Rotate canvas (4 and 6)', 'Beeld draaien (cijferblok)': 'Rotate view (numpad)',
+    'Eigen toetsen': 'Custom keys', 'Uit': 'Off', 'Ledje %d': 'LED %d', 'Functie': 'Function',
+    'Linksom': 'Counterclockwise', 'Rechtsom': 'Clockwise', 'Snelheid': 'Speed',
+    'De middelste ringknop wisselt tussen deze functies. Ledje 1 is het bovenste.':
+        'The button in the middle of the ring switches between these functions. LED 1 is the top one.',
+    # toetsnamen
+    'Spatie': 'Space', 'wiel omhoog': 'wheel up', 'wiel omlaag': 'wheel down', 'harder': 'louder', 'zachter': 'quieter',
+    'Toetsen kiezen': 'Choose keys', 'Kies toetsen…': 'Choose keys…',
+    'Druk op de toets of combinatie…\n\nVoor alleen Shift, Ctrl of Alt: druk die in en laat los.':
+        'Press the key or combination…\n\nFor just Shift, Ctrl or Alt: press it and let go.',
+    # schermen
+    'Scherm %d': 'Screen %d', 'Linker scherm': 'Left screen', 'Middelste scherm': 'Middle screen',
+    'Rechter scherm': 'Right screen', 'Alle schermen': 'All screens', 'Deel van het scherm': 'Part of the screen',
+    'Muismodus': 'Mouse mode', 'Stand': 'Orientation', 'Werking': 'Mode', 'Scherm': 'Screen',
+    'Rechtshandig: knoppen links': 'Right-handed: keys on the left',
+    'Linkshandig: knoppen rechts, tablet omgedraaid': 'Left-handed: keys on the right, tablet rotated',
+    'Pen: elke plek op het tablet hoort bij een plek op het scherm':
+        'Pen: each spot on the tablet matches a spot on the screen',
+    'Muis: oppakken en schuiven': 'Mouse: lift and slide', ' (niet aangesloten)': ' (not connected)',
+    'Sleep in de tekening om het deel te kiezen.': 'Drag in the drawing to choose the part.',
+    'Tabletvlak': 'Tablet area', 'Hele tablet': 'Whole tablet',
+    'Sleep in het werkvlak om een kleiner deel van het tablet te gebruiken.':
+        'Drag in the work area to use a smaller part of the tablet.',
+    'Verhouding van het scherm behouden': 'Keep screen proportions',
+    'Eigen scherminstelling voor ': 'Custom screen settings for ',
+    # instellingenvenster
+    'Alle programma\'s': 'All programs', 'Instellingen voor': 'Settings for', 'Programma toevoegen': 'Add program',
+    'Dit programma verwijderen': 'Remove this program', 'Knoppen': 'Keys', 'Schermpjes': 'Displays',
+    'Standaard herstellen…': 'Restore defaults…', 'Wijzigingen werken meteen': 'Changes apply immediately',
+    'Annuleren': 'Cancel', 'Toevoegen': 'Add', 'Kies een programma dat nu open is:': 'Choose a program that is open now:',
+    'De instellingen voor %s verwijderen?': 'Delete the settings for %s?',
+    'Alle Wacom-instellingen terugzetten naar de standaard?': 'Restore all Wacom settings to their defaults?',
+    'Terugzetten': 'Restore', 'Eigen knoppen voor ': 'Custom keys for ', 'Schermpje': 'Display', 'Tekst': 'Text',
+    'Actie': 'Action', '— ring —': '— ring —', 'bijvoorbeeld krita': 'for example krita',
+    'Na een streepje of spatie mag de tekst naar de tweede regel':
+        'The text can wrap to a second line after a hyphen or space',
+    'De acht vakken van het ronde menu, met de klok mee vanaf boven. Dit menu geldt voor alle programma\'s.':
+        'The eight slots of the radial menu, clockwise from the top. This menu is used in all programs.',
+    'Helderheid van de schermpjes': 'Brightness of the displays',
+    # meldingen
+    '(boven naar beneden)': '(top to bottom)',
+    '<span size="x-large">Precisie werkt niet onder Wayland</span>':
+        '<span size="x-large">Precision mode does not work on Wayland</span>',
+    # logboek
+    'instellingen onleesbaar, standaard gebruikt:': 'settings unreadable, using defaults:',
+    'logind niet bereikbaar:': 'cannot reach logind:', 'wakker uit slaapstand': 'woke up from suspend',
+    'gebruiker terug': 'user is back', 'andere gebruiker actief': 'another user is active',
+    'intuos4 draait al': 'intuos4 is already running', 'tablet ingesteld': 'tablet configured', 'instellingen herladen': 'settings reloaded',
+    'schrijven': 'writing', 'toets onbekend:': 'unknown key:',
+    'geen toegang tot uinput, knoppen kunnen geen toetsen sturen:': 'no access to uinput, keys cannot send keystrokes:',
+    'geen toegang tot het tablet:': 'no access to the tablet:',
+}
+
+
+def is_nederlands(omgeving):
+    """Kijkt naar dezelfde variabelen als andere programma's."""
+    taal = omgeving.get('LC_ALL') or omgeving.get('LC_MESSAGES') or omgeving.get('LANG') or ''
+    if taal.split('.')[0] not in ('', 'C', 'POSIX'):
+        taal = (omgeving.get('LANGUAGE') or taal).split(':')[0]
+    return taal.lower().startswith('nl')
+
+
+NEDERLANDS = is_nederlands(os.environ)
+
+
+def T(tekst):
+    """De tekst in de taal van de computer."""
+    return tekst if NEDERLANDS else EN.get(tekst, tekst)

@@ -1,2 +1,64 @@
 # intuos4-linux
-Makes the ExpressKeys, touch ring and OLED key displays of the **Wacom Intuos4** work on Linux, much like the Windows.
+
+**Nederlands** · [English](README.en.md)
+
+Laat de knoppen, de ring en de OLED-schermpjes van de **Wacom Intuos4** op Linux werken zoals op Windows.
+
+![Knoppen instellen](afbeeldingen/knoppen.png)
+
+## Wat het kan
+
+- **Knoppen:** toetsen, programma's starten, muisklikken, een radiaalmenu of de precisiestand. De tekst staat op de
+  OLED-schermpjes.
+- **Ring:** vier functies, elk met zijn eigen ledje.
+- **Scherm:** alle schermen, één scherm of een deel; pen- of muismodus; links- of rechtshandig.
+- **Per programma:** met voorinstellingen voor Krita, GIMP, Photopea, Inkscape en Blender.
+- **Herstel:** na slaapstand, wisselen van gebruiker en opnieuw aansluiten.
+- **Taal:** Nederlands op een Nederlandse computer, anders Engels.
+
+![Scherm instellen](afbeeldingen/scherm.png)
+
+## Wat je nodig hebt
+
+- Een Intuos4 M, L, XL of Wireless met kabel. Alleen getest met de L (PTK-840).
+- Debian, Ubuntu of Linux Mint. Alleen getest op Linux Mint 22 met Cinnamon.
+- Onder **X11** werkt alles. Voor **Wayland**: zie hieronder.
+
+## Installeren
+
+Download de `.deb` bij [Releases](../../releases) en installeer hem in de map waar hij staat:
+
+```bash
+sudo apt install ./intuos4-linux_1.3.0_all.deb
+```
+
+Log daarna uit en weer in. De instellingen staan in het menu als **Intuos4-instellingen**.
+
+Verwijderen:
+
+```bash
+sudo apt remove intuos4-linux
+```
+
+## Wayland
+
+Gemaakt voor Cinnamon en nog niet getest in een echte sessie. De precisiestand en een zelf getekend deel van het scherm
+kunnen daar niet. Op GNOME gelden de instellingen voor alle programma's; op andere bureaubladen werkt de
+schermtoewijzing niet.
+
+## Rechten
+
+Het pakket geeft gewone gebruikers toegang tot de schermpjes en het ringlampje van het tablet. De ingelogde gebruiker
+krijgt ook toegang tot `/dev/uinput`, dat alleen voor Wayland nodig is. Elk programma van die gebruiker kan dan toetsen
+nabootsen, zoals dat onder X11 altijd al kan.
+
+## Zelf bouwen
+
+```bash
+./controleer.sh     # syntaxis en tests
+./maak-deb.sh       # maakt uit/intuos4-linux_<versie>_all.deb
+```
+
+## Licentie
+
+[GPL-3.0 of later](LICENSE). Dit project is niet van Wacom en wordt er niet door ondersteund. Gemaakt met hulp van Claude.
