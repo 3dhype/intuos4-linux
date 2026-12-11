@@ -3,9 +3,9 @@
 [Nederlands](README.md) · **English**
 
 Makes the ExpressKeys, touch ring and OLED key displays of the **Wacom Intuos4** work on Linux, much like the Windows
-driver does. The settings window is in Dutch.
+driver does. The program is in Dutch on Dutch systems and in English everywhere else.
 
-![Key settings](afbeeldingen/knoppen.png)
+![Key settings](afbeeldingen/keys-en.png)
 
 ## Features
 
@@ -14,6 +14,8 @@ driver does. The settings window is in Dutch.
 - **Mapping:** all screens, one screen or part of one; pen or mouse mode; left- or right-handed.
 - **Per application:** presets for Krita, GIMP, Photopea, Inkscape and Blender.
 - **Recovery:** after suspend, user switching and reconnecting.
+
+![Screen settings](afbeeldingen/screen-en.png)
 
 ## Requirements
 
@@ -26,7 +28,7 @@ driver does. The settings window is in Dutch.
 Download the `.deb` from [Releases](../../releases), then run this in the folder it is in:
 
 ```bash
-sudo apt install ./intuos4-linux_1.2.1_all.deb
+sudo apt install ./intuos4-linux_1.3.0_all.deb
 ```
 
 Log out and back in. The settings are in the menu as **Intuos4 settings**.

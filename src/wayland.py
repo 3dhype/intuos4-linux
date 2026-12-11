@@ -9,6 +9,7 @@ import intuos4 as kern         # eerst: die kiest de versie van GTK
 from gi.repository import Gdk, Gio, GLib
 import evdev
 from evdev import ecodes as e
+from taal import T
 
 MUIS = {'w1': e.BTN_LEFT, 'w2': e.BTN_MIDDLE, 'w3': e.BTN_RIGHT}
 _bus = None
@@ -154,7 +155,7 @@ class IntuosWayland(kern.Intuos):
                                     name='intuos4-linux')
         except (OSError, evdev.UInputError) as fout:
             self.uit = None
-            print('geen toegang tot uinput, knoppen kunnen geen toetsen sturen:', fout, flush=True)
+            print(T('geen toegang tot uinput, knoppen kunnen geen toetsen sturen:'), fout, flush=True)
         GLib.timeout_add(700, self.kijk_venster)
 
     # --- apparaat openen en sluiten
@@ -174,7 +175,7 @@ class IntuosWayland(kern.Intuos):
             self.sluit()
             if not self.gemeld:
                 self.gemeld = True
-                print('geen toegang tot het tablet:', fout, flush=True)
+                print(T('geen toegang tot het tablet:'), fout, flush=True)
             return None
         return d
 
@@ -246,7 +247,7 @@ class IntuosWayland(kern.Intuos):
         for t in combi.split('+'):
             c = MUIS.get(t) or (t if t in ('w4', 'w5') else toetscode(t))
             if not c:
-                print('toets onbekend:', t, flush=True)
+                print(T('toets onbekend:'), t, flush=True)
                 return []
             uit.append(c)
         return uit
@@ -315,7 +316,7 @@ class IntuosWayland(kern.Intuos):
 
     def doe_precisie(self, neer):
         if neer:
-            self.melding.toon('<span size="x-large">Precisie werkt niet onder Wayland</span>', 2)
+            self.melding.toon(T('<span size="x-large">Precisie werkt niet onder Wayland</span>'), 2)
 
     def opruimen(self):
         self.sluit()

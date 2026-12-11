@@ -1,13 +1,13 @@
 #!/bin/sh
 # Bouwt intuos4-linux_<versie>_all.deb in de map uit/
 set -eu
-VERSIE=1.2.1     # ook bijwerken: pakket/changelog en CHANGELOG.md
+VERSIE=1.3.0     # ook bijwerken: pakket/changelog en CHANGELOG.md
 BEHEERDER='3dhype <noreply@example.invalid>'
 cd "$(dirname "$0")"
 D=$(mktemp -d); trap 'rm -rf "$D"' EXIT
 chmod 755 "$D"
 L=$D/usr/share/intuos4-linux
-install -Dm755 -t "$L" src/intuos4.py src/instellingen.py src/wayland.py
+install -Dm755 -t "$L" src/intuos4.py src/instellingen.py src/wayland.py src/taal.py
 install -d "$D/usr/bin" "$D/DEBIAN"
 printf '#!/bin/sh\nexec /usr/bin/python3 -u /usr/share/intuos4-linux/intuos4.py "$@"\n' > "$D/usr/bin/intuos4-daemon"
 printf '#!/bin/sh\nexec /usr/bin/python3 /usr/share/intuos4-linux/instellingen.py "$@"\n' > "$D/usr/bin/intuos4-instellingen"
@@ -34,8 +34,8 @@ Priority: optional
 Description: keys, ring and OLED displays for the Wacom Intuos4
  Makes the ExpressKeys, touch ring, ring LEDs and OLED key displays of the
  Wacom Intuos4 work on Linux, much like the Windows driver does. Comes
- with a settings window (in Dutch) for keys, ring, radial menu and screen
- mapping, also per application. Not made or endorsed by Wacom.
+ with a settings window in English and Dutch for keys, ring, radial menu
+ and screen mapping, also per application. Not made or endorsed by Wacom.
 C
 cat > "$D/DEBIAN/postinst" <<'C'
 #!/bin/sh

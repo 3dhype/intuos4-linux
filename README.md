@@ -14,6 +14,7 @@ Laat de knoppen, de ring en de OLED-schermpjes van de **Wacom Intuos4** op Linux
 - **Scherm:** alle schermen, één scherm of een deel; pen- of muismodus; links- of rechtshandig.
 - **Per programma:** met voorinstellingen voor Krita, GIMP, Photopea, Inkscape en Blender.
 - **Herstel:** na slaapstand, wisselen van gebruiker en opnieuw aansluiten.
+- **Taal:** Nederlands op een Nederlandse computer, anders Engels.
 
 ![Scherm instellen](afbeeldingen/scherm.png)
 
@@ -28,7 +29,7 @@ Laat de knoppen, de ring en de OLED-schermpjes van de **Wacom Intuos4** op Linux
 Download de `.deb` bij [Releases](../../releases) en installeer hem in de map waar hij staat:
 
 ```bash
-sudo apt install ./intuos4-linux_1.2.1_all.deb
+sudo apt install ./intuos4-linux_1.3.0_all.deb
 ```
 
 Log daarna uit en weer in. De instellingen staan in het menu als **Intuos4-instellingen**.

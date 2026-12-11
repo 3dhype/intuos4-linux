@@ -15,6 +15,7 @@ from gi.repository import Gtk, Gdk, Gio, GLib
 from PIL import Image, ImageDraw, ImageFont
 from Xlib import X, XK, display
 from Xlib.ext import xinput, xtest
+from taal import T
 
 # ---------------------------------------------------------------- instellingen
 # USB-nummer: maat van het tabletvlak in tabletpunten
@@ -35,42 +36,44 @@ LETTER = 13                    # bij 13 zijn de letterlijnen precies 1 pixel dik
 
 # Ringfunctie: (naam, linksom, rechtsom, aantal ringstapjes per actie).
 # 'w4' = muiswiel omhoog, 'w5' = omlaag; toetsen met + ertussen.
-SCROLL = ('Scrollen', 'w4', 'w5', 2)
+SCROLL = (T('Scrollen'), 'w4', 'w5', 2)
 RING = {
-    'standaard': [SCROLL, ('Zoomen', 'Control_L+w5', 'Control_L+w4', 3),
-                  ('Tabbladen', 'Control_L+Prior', 'Control_L+Next', 6), ('Volume', 'VolOmlaag', 'VolOmhoog', 3)],
-    'krita': [('Zoomen', 'w5', 'w4', 3), ('Lagen', 'Next', 'Prior', 5),
-              ('Penseelgrootte', 'bracketleft', 'bracketright', 2), ('Canvas draaien', '4', '6', 3)],
-    'gimp': [('Zoomen', 'Control_L+w5', 'Control_L+w4', 3), ('Lagen', 'Next', 'Prior', 5),
-             ('Penseelgrootte', 'bracketleft', 'bracketright', 2), ('Ongedaan / opnieuw', 'Control_L+z', 'Control_L+y', 6)],
-    'photopea': [('Zoomen', 'Alt_L+w5', 'Alt_L+w4', 3), ('Lagen', 'Alt_L+bracketleft', 'Alt_L+bracketright', 5),
-                 ('Penseelgrootte', 'bracketleft', 'bracketright', 2),
-                 ('Ongedaan / opnieuw', 'Control_L+z', 'Control_L+Shift_L+z', 6)],
-    'inkscape': [('Zoomen', 'Control_L+w5', 'Control_L+w4', 3), SCROLL,
-                 ('Voorwerp omlaag / omhoog', 'Next', 'Prior', 5),
-                 ('Ongedaan / opnieuw', 'Control_L+z', 'Control_L+Shift_L+z', 6)],
-    'blender': [('Zoomen', 'w5', 'w4', 2), ('Ongedaan / opnieuw', 'Control_L+z', 'Control_L+Shift_L+z', 6),
-                ('Penseelgrootte', 'bracketleft', 'bracketright', 2), ('Beeld draaien', 'KP_4', 'KP_6', 3)],
+    'standaard': [SCROLL, (T('Zoomen'), 'Control_L+w5', 'Control_L+w4', 3),
+                  (T('Tabbladen'), 'Control_L+Prior', 'Control_L+Next', 6), ('Volume', 'VolOmlaag', 'VolOmhoog', 3)],
+    'krita': [(T('Zoomen'), 'w5', 'w4', 3), (T('Lagen'), 'Next', 'Prior', 5),
+              (T('Penseelgrootte'), 'bracketleft', 'bracketright', 2), (T('Canvas draaien'), '4', '6', 3)],
+    'gimp': [(T('Zoomen'), 'Control_L+w5', 'Control_L+w4', 3), (T('Lagen'), 'Next', 'Prior', 5),
+             (T('Penseelgrootte'), 'bracketleft', 'bracketright', 2),
+             (T('Ongedaan / opnieuw'), 'Control_L+z', 'Control_L+y', 6)],
+    'photopea': [(T('Zoomen'), 'Alt_L+w5', 'Alt_L+w4', 3), (T('Lagen'), 'Alt_L+bracketleft', 'Alt_L+bracketright', 5),
+                 (T('Penseelgrootte'), 'bracketleft', 'bracketright', 2),
+                 (T('Ongedaan / opnieuw'), 'Control_L+z', 'Control_L+Shift_L+z', 6)],
+    'inkscape': [(T('Zoomen'), 'Control_L+w5', 'Control_L+w4', 3), SCROLL,
+                 (T('Voorwerp omlaag / omhoog'), 'Next', 'Prior', 5),
+                 (T('Ongedaan / opnieuw'), 'Control_L+z', 'Control_L+Shift_L+z', 6)],
+    'blender': [(T('Zoomen'), 'w5', 'w4', 2), (T('Ongedaan / opnieuw'), 'Control_L+z', 'Control_L+Shift_L+z', 6),
+                (T('Penseelgrootte'), 'bracketleft', 'bracketright', 2), (T('Beeld draaien'), 'KP_4', 'KP_6', 3)],
 }
 # Wat de penpunt doet zolang Pannen is ingedrukt.
 PAN = {'standaard': 'pan', 'krita': 'key +space button +1', 'gimp': 'key +space button +1',
        'photopea': 'key +space button +1', 'inkscape': 'button +2', 'blender': 'key +shift button +2'}
-MENU = [['Kopiëren', 'Control_L+c'], ['Plakken', 'Control_L+v'], ['Opnieuw', 'Control_L+Shift_L+z'],
-        ['Opslaan', 'Control_L+s'], ['Alles selecteren', 'Control_L+a'], ['Verwijderen', 'Delete'],
-        ['Ongedaan maken', 'Control_L+z'], ['Knippen', 'Control_L+x']]
+MENU = [[T('Kopiëren'), 'Control_L+c'], [T('Plakken'), 'Control_L+v'], [T('Opnieuw'), 'Control_L+Shift_L+z'],
+        [T('Opslaan'), 'Control_L+s'], [T('Alles selecteren'), 'Control_L+a'], [T('Verwijderen'), 'Delete'],
+        [T('Ongedaan maken'), 'Control_L+z'], [T('Knippen'), 'Control_L+x']]
 # [tekst op het schermpje, actie, toetsen of opdracht]
-KNOPPEN = [['Instel-lingen', 'info', ''], ['Radiaal-menu', 'menu', ''], ['Precisie', 'precisie', ''],
-           ['Scherm-wissel', 'scherm', ''], ['Shift', 'toets', 'Shift_L'], ['Ctrl', 'toets', 'Control_L'],
-           ['Alt', 'toets', 'Alt_L'], ['Pannen', 'pan', '']]
+KNOPPEN = [[T('Instel-lingen'), 'info', ''], [T('Radiaal-menu'), 'menu', ''], [T('Precisie'), 'precisie', ''],
+           [T('Scherm-wissel'), 'scherm', ''], ['Shift', 'toets', 'Shift_L'], ['Ctrl', 'toets', 'Control_L'],
+           ['Alt', 'toets', 'Alt_L'], [T('Pannen'), 'pan', '']]
 # [soort, omschrijving, standaardtekst op het schermpje]
-ACTIES = [['toets', 'Toets(en)…', ''], ['commando', 'Programma starten…', 'Start'],
-          ['info', 'Knoppenoverzicht tonen', 'Instel-lingen'], ['menu', 'Radiaalmenu', 'Radiaal-menu'],
-          ['precisie', 'Precisiestand', 'Precisie'], ['scherm', 'Schermwissel', 'Scherm-wissel'],
-          ['muis', 'Pen- of muismodus', 'Pen / muis'], ['pan', 'Pannen', 'Pannen'], ['ring', 'Volgende ringfunctie', 'Ring'],
-          ['w2', 'Middelklik', 'Middel-klik'], ['w3', 'Rechtsklik', 'Rechts-klik'],
-          ['dubbel', 'Dubbelklik', 'Dubbel-klik'], ['venster', 'Instellingenvenster openen', 'Wacom'],
-          ['niets', 'Niets', '']]
-NAMEN = {'standaard': 'Alle programma\'s', 'krita': 'Krita', 'gimp': 'GIMP', 'photopea': 'Photopea',
+ACTIES = [['toets', T('Toets(en)…'), ''], ['commando', T('Programma starten…'), T('Start')],
+          ['info', T('Knoppenoverzicht tonen'), T('Instel-lingen')], ['menu', T('Radiaalmenu'), T('Radiaal-menu')],
+          ['precisie', T('Precisiestand'), T('Precisie')], ['scherm', T('Schermwissel'), T('Scherm-wissel')],
+          ['muis', T('Pen- of muismodus'), T('Pen / muis')], ['pan', T('Pannen'), T('Pannen')],
+          ['ring', T('Volgende ringfunctie'), 'Ring'],
+          ['w2', T('Middelklik'), T('Middel-klik')], ['w3', T('Rechtsklik'), T('Rechts-klik')],
+          ['dubbel', T('Dubbelklik'), T('Dubbel-klik')], ['venster', T('Instellingenvenster openen'), 'Wacom'],
+          ['niets', T('Niets'), '']]
+NAMEN = {'standaard': T('Alle programma\'s'), 'krita': 'Krita', 'gimp': 'GIMP', 'photopea': 'Photopea',
          'inkscape': 'Inkscape', 'blender': 'Blender'}
 EXTRA = {'VolOmlaag': 0x1008FF11, 'VolOmhoog': 0x1008FF13}     # mediatoetsen
 # elke knop heeft een eigen onzichtbare toets waarop dit programma reageert
@@ -110,7 +113,7 @@ def laad():
     except FileNotFoundError:
         pass
     except Exception as e:
-        print('instellingen onleesbaar, standaard gebruikt:', repr(e), flush=True)
+        print(T('instellingen onleesbaar, standaard gebruikt:'), repr(e), flush=True)
     return standaard()
 
 
@@ -135,17 +138,17 @@ def monitoren():
         g, f = m.get_geometry(), m.get_scale_factor()
         lijst.append((m.get_model() or 'scherm%d' % i, (g.width * f, g.height * f, g.x * f, g.y * f)))
     lijst.sort(key=lambda m: (m[1][2], m[1][3]))
-    namen = ['Scherm %d' % (i + 1) for i in range(len(lijst))]
+    namen = [T('Scherm %d') % (i + 1) for i in range(len(lijst))]
     if len({m[1][2] for m in lijst}) == len(lijst):
-        namen = {2: ['Linker scherm', 'Rechter scherm'],
-                 3: ['Linker scherm', 'Middelste scherm', 'Rechter scherm']}.get(len(lijst), namen)
+        namen = {2: [T('Linker scherm'), T('Rechter scherm')],
+                 3: [T('Linker scherm'), T('Middelste scherm'), T('Rechter scherm')]}.get(len(lijst), namen)
     return [(m[0], n, m[1]) for m, n in zip(lijst, namen)]
 
 
 def doelen():
     """De keuzes voor de pen: [(id, naam)]."""
     m = monitoren()
-    return [('alles', 'Alle schermen')] + ([x[:2] for x in m] if len(m) > 1 else [])
+    return [('alles', T('Alle schermen'))] + ([x[:2] for x in m] if len(m) > 1 else [])
 
 
 def doelvlak(doel, deel):
@@ -275,18 +278,19 @@ def oled_beeld(tekst):
 def toetsnaam(combi):
     """'Control_L+Shift_L+z' wordt 'Ctrl + Shift + Z'."""
     mooi = {'Control_L': 'Ctrl', 'Shift_L': 'Shift', 'Alt_L': 'Alt', 'Super_L': 'Super', 'Next': 'Page Down',
-            'Prior': 'Page Up', 'bracketleft': '[', 'bracketright': ']', 'space': 'Spatie', 'plus': '+', 'minus': '-',
-            'Return': 'Enter', 'w4': 'wiel omhoog', 'w5': 'wiel omlaag', 'VolOmhoog': 'harder', 'VolOmlaag': 'zachter'}
+            'Prior': 'Page Up', 'bracketleft': '[', 'bracketright': ']', 'space': T('Spatie'), 'plus': '+', 'minus': '-',
+            'Return': 'Enter', 'w4': T('wiel omhoog'), 'w5': T('wiel omlaag'),
+            'VolOmhoog': T('harder'), 'VolOmlaag': T('zachter')}
     return ' + '.join(mooi.get(t, t.upper() if len(t) == 1 else t.replace('XF86', '')) for t in combi.split('+') if t)
 
 
 def omschrijving(knop):
     _, actie, waarde = knop
     if actie == 'toets':
-        return toetsnaam(waarde) or 'Niets'
+        return toetsnaam(waarde) or T('Niets')
     if actie == 'commando':
-        return 'Start ' + waarde
-    return next((a[1] for a in ACTIES if a[0] == actie), 'Niets')
+        return T('Start ') + waarde
+    return next((a[1] for a in ACTIES if a[0] == actie), T('Niets'))
 
 
 class Venster(Gtk.Window):
@@ -392,7 +396,8 @@ class Radiaal(Venster):
                            R + 112 * math.sin(m) + 5 + 15 * n - 7 * naam.count('\n'))
                 cr.show_text(regel)
         cr.set_source_rgba(.1, .1, .12, .93); cr.new_path(); cr.arc(R, R, 42, 0, 7); cr.fill()
-        cr.set_source_rgb(1, 1, 1); cr.move_to(R - 19, R + 5); cr.show_text('Sluiten')
+        cr.set_source_rgb(1, 1, 1)
+        cr.move_to(R - cr.text_extents(T('Sluiten')).width / 2, R + 5); cr.show_text(T('Sluiten'))
 
 
 class Intuos:
@@ -474,11 +479,11 @@ class Intuos:
             self.voor = roep(sessie, 'org.freedesktop.DBus.Properties', 'Get',
                              GLib.Variant('(ss)', (L + '.Session', 'Active')))
         except GLib.Error as e:
-            print('logind niet bereikbaar:', e.message, flush=True)
+            print(T('logind niet bereikbaar:'), e.message, flush=True)
 
     def slaap(self, _bus, _van, _pad, _iface, _sein, arg):
         if not arg.unpack()[0]:         # False betekent: wakker geworden
-            print(time.strftime('%H:%M:%S'), 'wakker uit slaapstand', flush=True)
+            print(time.strftime('%H:%M:%S'), T('wakker uit slaapstand'), flush=True)
             self.herstel()
 
     def sessie(self, _bus, _van, _pad, _iface, _sein, arg):
@@ -486,7 +491,7 @@ class Intuos:
         if nieuw is None or nieuw == self.voor:
             return
         self.voor = nieuw
-        print(time.strftime('%H:%M:%S'), 'gebruiker terug' if nieuw else 'andere gebruiker actief', flush=True)
+        print(time.strftime('%H:%M:%S'), T('gebruiker terug') if nieuw else T('andere gebruiker actief'), flush=True)
         if nieuw:
             self.herstel()
 
@@ -525,7 +530,7 @@ class Intuos:
         self.gezet, self.precisie = {}, False
         self.begin()
         self.pas_toe()
-        print(time.strftime('%H:%M:%S'), 'tablet ingesteld', flush=True)
+        print(time.strftime('%H:%M:%S'), T('tablet ingesteld'), flush=True)
 
     def ververs(self):
         """Stuurt alleen de beeldjes, de helderheid en het lampje opnieuw."""
@@ -579,7 +584,7 @@ class Intuos:
                 self.vind()
                 self.gezet = {}
             self.venster_gewisseld()
-            print('instellingen herladen', flush=True)
+            print(T('instellingen herladen'), flush=True)
         return False
 
     def ringstand(self):
@@ -595,7 +600,7 @@ class Intuos:
             with open(os.path.join(self.pad, naam), 'wb') as f:
                 f.write(data)
         except (OSError, TypeError) as e:
-            print('schrijven', naam, e, flush=True)
+            print(T('schrijven'), naam, e, flush=True)
 
     def lampje(self):
         # gedraaid tablet: het bovenste lampje is fysiek nummer 3
@@ -639,8 +644,8 @@ class Intuos:
 
     def pen_naam(self):
         if self.gezet.get('map', [False])[-1]:
-            return 'Muismodus'
-        return dict(doelen()).get(self.doel(), 'Deel van het scherm' if self.doel() == 'deel' else 'Alle schermen')
+            return T('Muismodus')
+        return dict(doelen()).get(self.doel(), T('Deel van het scherm') if self.doel() == 'deel' else T('Alle schermen'))
 
     def schermen_veranderd(self, *_):
         GLib.timeout_add(2000, lambda: self.pad and self.map(dwing=True) and False)
@@ -732,7 +737,7 @@ class Intuos:
                     break
             self.modus[self.app], self.stap = m, 0
             self.lampje()
-            self.melding.toon('<span size="x-large">Ring: %s</span>' % GLib.markup_escape_text(ring[m][0]), 1.5)
+            self.melding.toon('<span size="x-large">Ring: %s</span>' % GLib.markup_escape_text(T(ring[m][0])), 1.5)
         elif wat == 'scherm':
             self.wissel_scherm()
             self.melding.toon('<span size="x-large">Pen: %s</span>' % self.pen_naam(), 1.5)
@@ -748,10 +753,10 @@ class Intuos:
                 self.melding.weg()
             else:
                 regels = ['%d.  %s' % (i + 1, GLib.markup_escape_text(omschrijving(k))) for i, k in enumerate(self.knoppen())]
-                r = ['%s %s' % ('●' if i == m else '○', GLib.markup_escape_text(f[0])) for i, f in enumerate(ring) if f]
-                self.melding.toon('<big><b>Knoppen</b> (boven naar beneden)\n%s\n\n<b>Ring</b>\n%s\n\n'
-                                  '<b>Pen</b>\n%s</big>' % ('\n'.join(regels), '\n'.join(r),
-                                                           self.pen_naam()), 8)
+                r = ['%s %s' % ('●' if i == m else '○', GLib.markup_escape_text(T(f[0]))) for i, f in enumerate(ring) if f]
+                self.melding.toon('<big><b>%s</b> %s\n%s\n\n<b>Ring</b>\n%s\n\n<b>Pen</b>\n%s</big>'
+                                  % (T('Knoppen'), T('(boven naar beneden)'), '\n'.join(regels), '\n'.join(r),
+                                     self.pen_naam()), 8)
 
     def doe_precisie(self, neer):
         """Kort tikken zet precisie aan of uit; vasthouden werkt zolang je drukt."""
@@ -774,7 +779,7 @@ def main():
     try:
         fcntl.flock(slot, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError:
-        sys.exit('intuos4 draait al')
+        sys.exit(T('intuos4 draait al'))
     t = _wl().IntuosWayland() if WAYLAND else Intuos()
 
     def stop():

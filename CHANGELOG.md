@@ -1,6 +1,6 @@
 # Wijzigingen
 
-## 1.2.1 (11 december 2026)
+## 1.3.0 (11 december 2026)
 
 Eerste openbare versie.
 
@@ -8,4 +8,5 @@ Eerste openbare versie.
 - Instellingenvenster, ook per programma
 - Schermtoewijzing, links- en rechtshandig
 - Herstelt zichzelf na slaapstand, gebruikerswissel en opnieuw aansluiten
+- Nederlands en Engels
 - Wayland onder Cinnamon (proef)

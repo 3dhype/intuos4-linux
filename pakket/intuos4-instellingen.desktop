@@ -1,12 +1,13 @@
 [Desktop Entry]
 Type=Application
-Name=Intuos4-instellingen
-Name[en]=Intuos4 settings
-Comment=Knoppen, ring, scherm en schermpjes van de Wacom Intuos4 instellen
-Comment[en]=Configure keys, ring, mapping and displays of the Wacom Intuos4
+Name=Intuos4 settings
+Name[nl]=Intuos4-instellingen
+Comment=Configure keys, ring, mapping and displays of the Wacom Intuos4
+Comment[nl]=Knoppen, ring, scherm en schermpjes van de Wacom Intuos4 instellen
 Exec=intuos4-instellingen
 Icon=input-tablet
 Terminal=false
 Categories=Settings;HardwareSettings;
-Keywords=wacom;tablet;intuos;knoppen;
+Keywords=wacom;tablet;intuos;keys;
+Keywords[nl]=wacom;tablet;intuos;knoppen;
 StartupWMClass=intuos4-instellingen
