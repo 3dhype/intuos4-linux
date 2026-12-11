@@ -1,3 +1,9 @@
+intuos4-linux (1.4.0) unstable; urgency=low
+
+  * Tabblad Pen: drukgevoeligheid en knoppen per pen.
+
+ -- 3dhype <noreply@example.invalid>  Sat, 12 Dec 2026 00:30:00 +0100
+
 intuos4-linux (1.3.0) unstable; urgency=low
 
   * Eerste openbare versie.

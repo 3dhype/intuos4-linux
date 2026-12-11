@@ -11,11 +11,15 @@ driver does. The program is in Dutch on Dutch systems and in English everywhere 
 
 - **Keys:** keystrokes, launching programs, mouse clicks, a radial menu or precision mode, labelled on the OLED displays.
 - **Touch ring:** four functions, each with its own LED.
+- **Pen:** pressure feel and the two side buttons, separately for each pen. Pick up another pen and it is
+  recognised and gets its own settings.
 - **Mapping:** all screens, one screen or part of one; pen or mouse mode; left- or right-handed.
 - **Per application:** presets for Krita, GIMP, Photopea, Inkscape and Blender.
 - **Recovery:** after suspend, user switching and reconnecting.
 
 ![Screen settings](afbeeldingen/screen-en.png)
+
+![Pen settings](afbeeldingen/pen-en.png)
 
 ## Requirements
 
@@ -28,7 +32,7 @@ driver does. The program is in Dutch on Dutch systems and in English everywhere 
 Download the `.deb` from [Releases](../../releases), then run this in the folder it is in:
 
 ```bash
-sudo apt install ./intuos4-linux_1.3.0_all.deb
+sudo apt install ./intuos4-linux_1.4.0_all.deb
 ```
 
 Log out and back in. The settings are in the menu as **Intuos4 settings**.

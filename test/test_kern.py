@@ -136,5 +136,71 @@ class Verversen(unittest.TestCase):
         self.assertEqual(t.gezet, {'map': 1, ('knop', 0): 'y'})
 
 
+class Pennen(unittest.TestCase):
+    def setUp(self):
+        self.d = tempfile.TemporaryDirectory()
+        self.addCleanup(self.d.cleanup)
+        for naam, waarde in (('PENLOG', self.d.name + '/log.json'), ('xset', mock.Mock()), ('pen_stand', mock.Mock()),
+                             ('pen_schema', lambda: None)):
+            p = mock.patch.object(k, naam, waarde)
+            p.start()
+            self.addCleanup(p.stop)
+        self.t = k.Intuos.__new__(k.Intuos)
+        self.t.cfg, self.t.d, self.t.pen_id, self.t.pen_knoppen = k.standaard(), None, 8, None
+        self.t.melding = mock.Mock()
+
+    def pak(self, serie, soort='160802'):
+        k.pen_stand.return_value = (serie, soort)
+        self.t.pen_gewisseld()
+        return [c.args[3] for c in k.xset.call_args_list[-2:]]
+
+    def test_drukstand(self):
+        self.assertEqual([k.druk_stand(c) for c in k.DRUK], list(range(7)))
+        self.assertEqual(k.druk_stand([24, 1, 100, 76]), 4)
+
+    def test_soortnaam(self):
+        if os.path.exists(k.STIFTEN):
+            self.assertEqual(k.pen_soort('802'), 'Grip Pen')
+        self.assertEqual(k.pen_soort('fffffff'), '')
+
+    def test_eigen_knoppen_per_pen(self):
+        self.t.cfg['pennen'] = {'a1': {'naam': 'Mijn pen', 'knoppen': [['toets', 'Control_L+z'], ['menu', '']]},
+                                'b2': {'naam': '', 'knoppen': [None, ['pan', '']]}}
+        self.assertEqual(self.pak('a1'), ['key +Control_L +z', 'button +21'])
+        self.assertEqual(self.pak('b2'), ['button +2', 'pan'])
+        self.assertEqual(self.pak('c3'), ['button +2', 'button +3'])
+        aantal = k.xset.call_count
+        self.pak('c3')
+        self.assertEqual(k.xset.call_count, aantal)         # zelfde knoppen: niets opnieuw zetten
+
+    def test_log_en_melding_bij_een_andere_pen(self):
+        self.pak('a1')
+        self.t.melding.toon.assert_not_called()
+        self.pak('b2', '802')
+        self.t.melding.toon.assert_called_once()
+        self.assertIn('Grip Pen b2' if os.path.exists(k.STIFTEN) else 'b2', self.t.melding.toon.call_args.args[0])
+        log = k.pen_log()
+        self.assertEqual((log['laatst'], log['pennen']['a1']['soort']), ('b2', '160802'))
+        self.assertEqual([s for s, _ in k.pennen(self.t.cfg)], ['b2', 'a1'])
+
+    def test_penknop_geeft_zijn_actie(self):
+        self.t.cfg['pennen'] = {'a1': {'naam': '', 'knoppen': [None, ['menu', '']]}}
+        self.pak('a1')
+        self.t.actief, self.t.vers, self.t.toets = {}, False, mock.Mock()
+        self.t.sein('pen1', True)
+        self.t.sein('pen1', False)
+        self.t.sein('pen0', True)
+        self.assertEqual([c.args for c in self.t.toets.call_args_list],
+                         [('menu', True, ''), ('menu', False, ''), ('niets', True, '')])
+
+    def test_kapotte_peninstellingen_geven_standaard(self):
+        c = k.standaard()
+        c['pennen'] = {'a1': {'naam': 'x', 'knoppen': [['rm -rf', '']]}}
+        with mock.patch.object(k, 'CONFIG', self.d.name + '/c.json'), mock.patch('builtins.print'):
+            with open(k.CONFIG, 'w') as f:
+                json.dump(c, f)
+            self.assertEqual(k.laad(), k.standaard())
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -63,6 +63,16 @@ EN = {
     'De acht vakken van het ronde menu, met de klok mee vanaf boven. Dit menu geldt voor alle programma\'s.':
         'The eight slots of the radial menu, clockwise from the top. This menu is used in all programs.',
     'Helderheid van de schermpjes': 'Brightness of the displays',
+    # pen
+    'Standaard': 'Default', 'Terug': 'Back', 'Vooruit': 'Forward', 'Naam': 'Name', 'Zacht': 'Soft', 'Stevig': 'Firm',
+    'Punt': 'Tip', 'Onderste knop': 'Lower button', 'Bovenste knop': 'Upper button', 'Gum': 'Eraser',
+    'Vergeten': 'Forget', 'Deze pen uit de lijst halen': 'Remove this pen from the list',
+    'Houd een pen bij het tablet om hem te kiezen.': 'Hold a pen near the tablet to select it.',
+    'Teken in het proefvlak om de pen te kiezen.': 'Draw in the test area to select the pen.',
+    'Peninstellingen gelden voor alle programma\'s.': 'Pen settings apply to all programs.',
+    'Toetsen en pannen op de penknoppen werken alleen onder X11.': 'Keys and panning on the pen buttons only work on X11.',
+    '%s vergeten? De instellingen van deze pen gaan verloren.': 'Forget %s? The settings of this pen will be lost.',
+    'Pen': 'Pen', 'Probeer hier': 'Try it here', 'Wissen': 'Clear', 'Druk': 'Pressure',
     # meldingen
     '(boven naar beneden)': '(top to bottom)',
     '<span size="x-large">Precisie werkt niet onder Wayland</span>':

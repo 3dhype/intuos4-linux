@@ -82,6 +82,19 @@ SEIN = ['XF86Launch5', 'XF86Launch6', 'XF86Launch7', 'XF86Launch8', 'XF86Launch3
 CODES = {192: 0, 193: 1, 194: 2, 195: 3, 210: 4, 156: 5, 157: 6, 128: 7,
          196: 'ring', 211: 'links', 212: 'rechts'}
 CONFIG = os.path.expanduser('~/.config/intuos4.json')
+# Pennen. Drukgevoeligheid en de gewone knopfuncties bewaart het bureaublad zelf, per serienummer; dat werkt
+# onder X11 en Wayland. Wat het bureaublad niet kan (toetsen, pannen, de acties van de tabletknoppen) regelt
+# dit programma, alleen onder X11, en staat in de instellingen onder 'pennen'.
+PEN_GEWOON = [['default', T('Standaard')], ['middle', T('Middelklik')], ['right', T('Rechtsklik')],
+              ['back', T('Terug')], ['forward', T('Vooruit')], ['disabled', T('Uit')]]
+PEN_ACTIES = ['toets', 'pan', 'dubbel', 'precisie', 'menu', 'scherm', 'muis', 'info', 'ring', 'venster', 'commando']
+PEN_SLEUTEL = ['button-action', 'secondary-button-action']     # onderste en bovenste knop
+PEN_SEIN = [20, 21]            # X-knop waarmee een penknop dit programma een seintje geeft
+# drukcurves van zacht naar stevig, dezelfde als in de instellingen van het bureaublad
+DRUK = [[0, 75, 25, 100], [0, 50, 50, 100], [0, 25, 75, 100], [0, 0, 100, 100],
+        [25, 0, 100, 75], [50, 0, 100, 50], [75, 0, 100, 25]]
+PENLOG = os.path.expanduser('~/.cache/intuos4-pennen.json')     # welke pennen gezien zijn, en welke soort
+STIFTEN = '/usr/share/libwacom/libwacom.stylus'
 VENSTER = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'instellingen.py')
 # -----------------------------------------------------------------------------
 
@@ -89,7 +102,7 @@ VENSTER = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'instellingen
 def standaard():
     """De fabrieksinstellingen. knoppen = None betekent: die van alle programma's."""
     return copy.deepcopy({
-        'helderheid': 10, 'linkshandig': None, 'menu': MENU, 'scherm': SCHERM,
+        'helderheid': 10, 'linkshandig': None, 'menu': MENU, 'scherm': SCHERM, 'pennen': {},
         'programmas': {k: {'naam': NAMEN[k], 'zoek': k, 'knoppen': KNOPPEN if k == 'standaard' else None,
                            'ring': [list(f) for f in r]} for k, r in RING.items()}})
 
@@ -108,6 +121,10 @@ def laad():
             assert len(sch['deel']) == 4 and len(sch['vlak']) == 4
             assert sch['vlak'][2] > sch['vlak'][0] and sch['vlak'][3] > sch['vlak'][1]
         c['linkshandig'] = c.get('linkshandig')
+        c['pennen'] = c.get('pennen') or {}
+        for pen in c['pennen'].values():
+            assert isinstance(pen['naam'], str) and len(pen['knoppen']) == 2
+            assert all(k is None or (len(k) == 2 and k[0] in PEN_ACTIES) for k in pen['knoppen'])
         c['helderheid'] = max(0, min(15, int(c['helderheid'])))
         return c
     except FileNotFoundError:
@@ -176,6 +193,88 @@ def tabletvlak(vlak, b, h, verhouding):
             nb, mid = th * b / h / TABLET[0], (l + r) / 2
             l, r = mid - nb / 2, mid + nb / 2
     return l, t, r, o
+
+
+# ---------------------------------------------------------------- pennen
+def pen_schema():
+    """(schema, map) van de peninstellingen van het bureaublad, of None."""
+    naam = 'cinnamon' if 'cinnamon' in os.environ.get('XDG_CURRENT_DESKTOP', '').lower() else 'gnome'
+    schema = 'org.%s.desktop.peripherals.tablet.stylus' % naam
+    if Gio.SettingsSchemaSource.get_default().lookup(schema, True):
+        return schema, '/org/%s/desktop/peripherals/stylus/' % naam
+    return None
+
+
+def pen_bureaublad(serie):
+    """De instellingen van het bureaublad voor één pen (serie als hex-tekst), of None."""
+    s = pen_schema()
+    return Gio.Settings.new_with_path(s[0], s[1] + serie + '/') if s else None
+
+
+def pen_log():
+    try:
+        with open(PENLOG) as f:
+            log = json.load(f)
+        return log if isinstance(log.get('pennen'), dict) else {'pennen': {}}
+    except (OSError, ValueError, AttributeError):
+        return {'pennen': {}}
+
+
+def pen_soort(tool):
+    """Naam van een pensoort volgens libwacom, zoals 'Grip Pen', of ''."""
+    try:
+        with open(STIFTEN) as f:
+            m = re.search(r'^\[0x%x\][^[]*?^Name=(.*)$' % int(tool, 16), f.read(), re.M | re.I)
+        return m[1].strip() if m else ''
+    except (OSError, ValueError):
+        return ''
+
+
+def pennen(cfg):
+    """Alle bekende pennen: [(serie, naam)], de laatst gebruikte eerst."""
+    log, series = pen_log(), set(cfg['pennen'])
+    series |= set(log['pennen'])
+    s = pen_schema()
+    if s:
+        r = subprocess.run(['dconf', 'list', s[1]], capture_output=True, text=True) if os.path.exists(
+            '/usr/bin/dconf') else None
+        series |= {n.strip('/') for n in (r.stdout.split() if r else []) if re.fullmatch(r'[0-9a-f]+/', n)}
+    series.discard('0')
+    return [(n, pen_naam(cfg, n, log)) for n in sorted(series, key=lambda n: (n != log.get('laatst'), n))]
+
+
+def pen_naam(cfg, serie, log=None):
+    eigen = cfg['pennen'].get(serie, {}).get('naam')
+    if eigen:
+        return eigen
+    soort = pen_soort((log or pen_log())['pennen'].get(serie, {}).get('soort', '0'))
+    return '%s %s' % (soort or 'Pen', serie)
+
+
+def pen_stand(d, apparaat, vorige=False):
+    """(serie, soort) van de pen die nu bij het tablet is, of None. Serie en soort als hex-tekst.
+    Met vorige=True: anders de pen die het laatst bij het tablet was."""
+    try:
+        r = d.xinput_get_device_property(apparaat, d.intern_atom('Wacom Serial IDs'), X.AnyPropertyType, 0, 5)
+        v = r.value[1]
+        if len(v) == 5 and (v[3] or vorige and v[1]):
+            return ('%x' % v[3], '%x' % v[4]) if v[3] else ('%x' % v[1], '%x' % v[2])
+        return None
+    except Exception:
+        return None
+
+
+def pen_apparaat(d, naam):
+    """XInput-nummer van een apparaat, of None."""
+    for a in d.xinput_query_device(xinput.AllDevices).devices:
+        if a.name == naam:
+            return a.deviceid
+    return None
+
+
+def druk_stand(curve):
+    """Plek van een drukcurve op de schaal van zacht (0) tot stevig (6)."""
+    return min(range(len(DRUK)), key=lambda i: sum(abs(a - b) for a, b in zip(DRUK[i], curve)))
 
 
 def keysym(naam):
@@ -431,7 +530,8 @@ class Intuos:
         self.xi = self.d.query_extension('XInputExtension').major_opcode
         self.d.xinput_query_version()
         self.root.xinput_select_events([(xinput.AllMasterDevices,
-                                         xinput.RawKeyPressMask | xinput.RawKeyReleaseMask)])
+                                         xinput.RawKeyPressMask | xinput.RawKeyReleaseMask
+                                         | xinput.RawButtonPressMask | xinput.RawButtonReleaseMask)])
         self.d.flush()
         GLib.io_add_watch(self.d.fileno(), GLib.IO_IN, lambda *a: self.verwerk())
         GLib.timeout_add(500, self.verwerk)     # vangt op wat al in de wachtrij stond
@@ -444,6 +544,53 @@ class Intuos:
         xset('Pad pad', 'AbsWheelUp', 'key XF86Launch4')
         xset('Pad pad', 'AbsWheelDown', 'key XF86LaunchB')
         xset('Pen stylus', 'Button', 1, 'button +1')
+        self.pen_id = pen_apparaat(self.d, NAAM + 'Pen stylus')
+        if self.pen_id is not None:
+            self.root.xinput_select_events([(self.pen_id, xinput.PropertyEventMask)])
+            self.d.flush()
+        self.pen_nu = self.pen_knoppen = None
+        self.pen_gewisseld()
+
+    # --- pennen
+    def pen_gewisseld(self):
+        """Een pen komt bij het tablet: zijn knoppen instellen en onthouden dat hij er was."""
+        stand = pen_stand(self.d, self.pen_id, True) if self.pen_id is not None else None
+        if not stand:
+            return
+        serie, soort = stand
+        log = pen_log()
+        if log['pennen'].get(serie, {}).get('soort') != soort or log.get('laatst') != serie:
+            ander = log.get('laatst') not in (serie, None)
+            log['pennen'][serie] = {'soort': soort}
+            log['laatst'] = serie
+            if ander:
+                self.melding.toon('<span size="x-large">%s</span>'
+                                  % GLib.markup_escape_text(pen_naam(self.cfg, serie, log)), 1.5)
+            try:
+                with open(PENLOG + '.nieuw', 'w') as f:
+                    json.dump(log, f)
+                os.replace(PENLOG + '.nieuw', PENLOG)
+            except OSError as fout:
+                print(PENLOG, fout, flush=True)
+        self.pen_nu = serie
+        knoppen = []
+        for i, k in enumerate(self.pen_knop(i) for i in range(2)):
+            if k is None:
+                knoppen.append('button +%d' % (i + 2))
+            elif k[0] == 'toets':
+                knoppen.append('key ' + ' '.join('+' + t for t in k[1].split('+')) if k[1] else 'button 0')
+            elif k[0] == 'pan':
+                knoppen.append('pan')
+            else:
+                knoppen.append('button +%d' % PEN_SEIN[i])
+        if knoppen != self.pen_knoppen:
+            self.pen_knoppen = knoppen
+            for i, x in enumerate(knoppen):
+                xset('Pen stylus', 'Button', i + 2, x)
+
+    def pen_knop(self, i):
+        """Eigen actie [soort, waarde] van penknop i van de huidige pen, of None."""
+        return (self.cfg['pennen'].get(self.pen_nu or '', {}).get('knoppen') or [None, None])[i]
 
     def knop_instellen(self, oled, actie):
         xset('Pad pad', 'Button', X_KNOP[oled], actie)
@@ -584,6 +731,9 @@ class Intuos:
                 self.vind()
                 self.gezet = {}
             self.venster_gewisseld()
+            if getattr(self, 'pen_id', None) is not None:
+                self.pen_knoppen = None
+                self.pen_gewisseld()
             print(T('instellingen herladen'), flush=True)
         return False
 
@@ -657,9 +807,17 @@ class Intuos:
             if e.type == X.PropertyNotify and e.atom == self.A_ACTIEF:
                 self.venster_gewisseld()
             elif e.type == 35 and getattr(e, 'extension', 0) == self.xi and isinstance(e.data, bytes):
-                wat = CODES.get(struct.unpack_from('=I', e.data, 6)[0])
+                if e.evtype == xinput.PropertyEvent:
+                    if struct.unpack_from('=H', e.data, 0)[0] == self.pen_id:
+                        self.pen_gewisseld()
+                    continue
+                code = struct.unpack_from('=I', e.data, 6)[0]
+                if e.evtype in (xinput.RawKeyPress, xinput.RawKeyRelease):
+                    wat = CODES.get(code)
+                else:
+                    wat = 'pen%d' % PEN_SEIN.index(code) if code in PEN_SEIN else None
                 if wat is not None:
-                    self.sein(wat, e.evtype == xinput.RawKeyPress)
+                    self.sein(wat, e.evtype in (xinput.RawKeyPress, xinput.RawButtonPress))
         return True
 
     def actief_programma(self):
@@ -683,9 +841,10 @@ class Intuos:
         if self.vers and neer:
             self.vers = False
             GLib.idle_add(self.ververs)
-        if isinstance(wat, int):
+        if isinstance(wat, int) or wat in ('pen0', 'pen1'):
             if neer:
-                self.actief[wat] = self.knoppen()[wat][1:]
+                self.actief[wat] = (self.knoppen()[wat][1:] if isinstance(wat, int)
+                                    else self.pen_knop(int(wat[3])) or ('niets', ''))
             actie, waarde = self.actief.get(wat, ('niets', ''))
         else:
             actie, waarde = wat, ''

@@ -226,11 +226,106 @@ def teken_tablet(knoppen, links):
     return teken
 
 
+class Pentekening(Gtk.DrawingArea):
+    """Een Intuos4-pen van opzij, met nummers bij de punt, de twee knoppen en de gum."""
+    def __init__(self):
+        super().__init__()
+        self.set_size_request(440, 92)
+        self.set_halign(Gtk.Align.START)
+        self.connect('draw', self.teken)
+
+    def teken(self, _, cr):
+        y = 50
+        cr.set_line_width(1)
+        cr.move_to(4, y)                                       # punt
+        cr.line_to(40, y - 9)
+        cr.line_to(40, y + 9)
+        cr.close_path()
+        cr.set_source_rgb(.55, .55, .58)
+        cr.fill()
+        for x0, x1, h, kleur in ((40, 200, 13, .13), (200, 386, 11, .2), (386, 420, 10, .32)):
+            cr.rectangle(x0, y - h, x1 - x0, 2 * h)            # grip, huls, gum
+            cr.set_source_rgb(kleur, kleur, kleur + .03)
+            cr.fill_preserve()
+            cr.set_source_rgb(.42, .42, .46)
+            cr.stroke()
+        for x in (128, 166):                                   # de twee knoppen op de grip
+            cr.rectangle(x, y - 19, 30, 7)
+            cr.set_source_rgb(.55, .55, .6)
+            cr.fill()
+        cr.set_font_size(12)
+        for n, x, ty in ((1, 8, y - 8), (2, 143, y - 18), (3, 181, y - 18), (4, 404, y - 10)):
+            cr.set_source_rgb(.45, .62, 1)
+            cr.move_to(x, ty - 2)
+            cr.line_to(x, 16)
+            cr.stroke()
+            cr.arc(x, 10, 9, 0, 2 * math.pi)
+            cr.fill()
+            cr.set_source_rgb(1, 1, 1)
+            cr.move_to(x - 3.5, 14.5)
+            cr.show_text(str(n))
+
+
+class Proefvlak(Gtk.DrawingArea):
+    """Vlak om de pen te proberen: de lijn wordt dikker als je harder drukt; de gum veegt uit."""
+    def __init__(self, pen_gezien):
+        super().__init__()
+        self.set_size_request(440, 110)
+        self.set_halign(Gtk.Align.START)
+        self.lijnen, self.vorig, self.pen_gezien = [], None, pen_gezien
+        self.druk = Gtk.Label(label='', xalign=0)
+        self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK
+                        | Gdk.EventMask.POINTER_MOTION_MASK | Gdk.EventMask.PROXIMITY_IN_MASK)
+        self.connect('draw', self.teken)
+        self.connect('button-press-event', self.neer)
+        self.connect('motion-notify-event', self.beweeg)
+        self.connect('button-release-event', lambda *_: setattr(self, 'vorig', None))
+
+    def wis(self):
+        self.lijnen = []
+        self.queue_draw()
+
+    def gegevens(self, e):
+        tool = e.get_device_tool()
+        if tool and tool.get_serial():
+            self.pen_gezien('%x' % tool.get_serial())
+        ok, druk = e.get_axis(Gdk.AxisUse.PRESSURE)
+        gum = bool(tool and tool.get_tool_type() == Gdk.DeviceToolType.ERASER) or \
+            e.get_source_device().get_source() == Gdk.InputSource.ERASER
+        return (druk if ok else .5), gum
+
+    def neer(self, _, e):
+        self.vorig = (e.x, e.y)
+        self.beweeg(_, e)
+
+    def beweeg(self, _, e):
+        druk, gum = self.gegevens(e)
+        self.druk.set_text('%s: %d%%' % (T('Druk'), round(druk * 100)) if self.vorig else '')
+        if self.vorig:
+            self.lijnen.append((self.vorig, (e.x, e.y), 1 + druk * 9 if not gum else 18, gum))
+            self.vorig = (e.x, e.y)
+            self.queue_draw()
+
+    def teken(self, _, cr):
+        a = self.get_allocation()
+        cr.rectangle(0, 0, a.width, a.height)
+        cr.set_source_rgb(.1, .1, .11)
+        cr.fill()
+        cr.set_line_cap(1)
+        for (x0, y0), (x1, y1), dik, gum in self.lijnen:
+            cr.set_source_rgb(*((.1, .1, .11) if gum else (.45, .62, 1)))
+            cr.set_line_width(dik)
+            cr.move_to(x0, y0)
+            cr.line_to(x1, y1)
+            cr.stroke()
+
+
 class Instellingen(Gtk.ApplicationWindow):
     def __init__(self, app):
         super().__init__(application=app, title='Wacom Intuos4', default_width=680)
         self.set_icon_name('input-tablet')
         self.cfg, self.prof, self.wacht = kern.laad(), 'standaard', None
+        self.pen, self.pen_x = None, None       # gekozen pen; X-verbinding om te zien welke pen er is
         kern.vind_tablet(self.cfg['linkshandig'])
         hb = Gtk.Box(spacing=8, margin=12)
         hb.pack_start(Gtk.Label(label=T('Instellingen voor')), False, False, 0)
@@ -246,7 +341,7 @@ class Instellingen(Gtk.ApplicationWindow):
         self.min = b
         self.nb = Gtk.Notebook(margin_start=12, margin_end=12)
         self.paden = []
-        for naam in (T('Knoppen'), 'Ring', T('Scherm'), T('Radiaalmenu'), T('Schermpjes')):
+        for naam in (T('Knoppen'), 'Ring', 'Pen', T('Scherm'), T('Radiaalmenu'), T('Schermpjes')):
             vak = Gtk.Box()
             self.paden.append(vak)
             self.nb.append_page(vak, Gtk.Label(label=naam))
@@ -265,6 +360,8 @@ class Instellingen(Gtk.ApplicationWindow):
         self.connect('delete-event', lambda *_: self.bewaar() and False)
         self.vul_profielen()
         self.show_all()
+        if not kern.WAYLAND:
+            GLib.timeout_add(300, self.kijk_pen)
 
     # --- opslaan
     def straks(self):
@@ -346,7 +443,8 @@ class Instellingen(Gtk.ApplicationWindow):
 
     # --- pagina's
     def bouw(self):
-        for vak, fn in zip(self.paden, (self.p_knoppen, self.p_ring, self.p_scherm, self.p_menu, self.p_licht)):
+        for vak, fn in zip(self.paden, (self.p_knoppen, self.p_ring, self.p_pen, self.p_scherm, self.p_menu,
+                                        self.p_licht)):
             for w in vak.get_children():
                 w.destroy()
             vak.pack_start(fn(), True, True, 0)
@@ -610,6 +708,194 @@ class Instellingen(Gtk.ApplicationWindow):
             h3.pack_start(k, False, False, 0)
         erbij(T('Schermwissel'), h3, len(alle) > 1)
         return g
+
+    # --- pen
+    def kijk_pen(self):
+        """Kiest vanzelf de pen die bij het tablet komt."""
+        stand = self.lees_pen(False)
+        if stand is False:
+            return False
+        if stand and stand[0] != self.pen:
+            self.kies_pen(stand[0])
+        return True
+
+    def lees_pen(self, vorige):
+        """(serie, soort) van de pen bij het tablet, None als er geen is, False als X niets weet."""
+        try:
+            if self.pen_x is None:
+                self.pen_x = display.Display()
+                self.pen_id = kern.pen_apparaat(self.pen_x, kern.NAAM + kern.NAAM_PEN)
+            return self.pen_id is not None and kern.pen_stand(self.pen_x, self.pen_id, vorige)
+        except Exception:
+            return False
+
+    def kies_pen(self, serie):
+        if serie == self.pen and serie is not None:
+            return False
+        self.pen = serie
+        vak = self.paden[2]
+        for w in vak.get_children():
+            w.destroy()
+        vak.pack_start(self.p_pen(), True, True, 0)
+        vak.show_all()
+        return False
+
+    def p_pen(self):
+        g = rooster()
+        lijst = kern.pennen(self.cfg)
+        if self.pen is None and not kern.WAYLAND:
+            stand = self.lees_pen(True)
+            self.pen = stand[0] if stand else None
+        if self.pen is None and lijst:
+            self.pen = lijst[0][0]
+        rij = 0
+
+        def erbij(titel, w, breed=False):
+            nonlocal rij
+            if titel:
+                g.attach(Gtk.Label(label=titel, xalign=0, valign=Gtk.Align.CENTER), 0, rij, 1, 1)
+            g.attach(w, 0 if breed else 1, rij, 2 if breed else 1, 1)
+            rij += 1
+        uitleg = T('Houd een pen bij het tablet om hem te kiezen.') if not kern.WAYLAND else \
+            T('Teken in het proefvlak om de pen te kiezen.')
+        if self.prof != 'standaard':
+            uitleg += ' ' + T('Peninstellingen gelden voor alle programma\'s.')
+        erbij('', Gtk.Label(label=uitleg, xalign=0), True)
+        if not lijst:
+            erbij('', self.proefvlak(), True)
+            return g
+        if self.pen not in dict(lijst):
+            lijst.insert(0, (self.pen, kern.pen_naam(self.cfg, self.pen)))
+        c = Gtk.ComboBoxText(halign=Gtk.Align.START)
+        for serie, naam in lijst:
+            c.append(serie, naam)
+        c.set_active_id(self.pen)
+        c.connect('changed', lambda c: c.get_active_id() and self.kies_pen(c.get_active_id()))
+        h = Gtk.Box(spacing=8)
+        h.pack_start(c, False, False, 0)
+        weg = Gtk.Button(label=T('Vergeten'), tooltip_text=T('Deze pen uit de lijst halen'))
+        weg.connect('clicked', self.vergeet_pen)
+        h.pack_start(weg, False, False, 0)
+        erbij(T('Pen'), h)
+
+        eigen = self.cfg['pennen'].get(self.pen) or {'naam': '', 'knoppen': [None, None]}
+        bureau = kern.pen_bureaublad(self.pen)
+
+        def bewaar_eigen():
+            if eigen['naam'] or any(eigen['knoppen']):
+                self.cfg['pennen'][self.pen] = eigen
+            else:
+                self.cfg['pennen'].pop(self.pen, None)
+            self.straks()
+        e = Gtk.Entry(text=eigen['naam'], max_length=40, halign=Gtk.Align.START, width_chars=24,
+                      placeholder_text=kern.pen_naam({'pennen': {}}, self.pen))
+
+        def naam(e):
+            eigen['naam'] = e.get_text().strip()
+            bewaar_eigen()
+        e.connect('changed', naam)
+        erbij(T('Naam'), e)
+        erbij('', Pentekening(), True)
+
+        def gevoel(sleutel):
+            s = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 6, 1)
+            s.set_size_request(260, -1)
+            s.set_draw_value(False)
+            for i in range(7):
+                s.add_mark(i, Gtk.PositionType.BOTTOM, None)
+            s.set_value(kern.druk_stand(list(bureau.get_value(sleutel))) if bureau else 3)
+            s.set_sensitive(bool(bureau))
+            s.connect('value-changed', lambda s: bureau.set_value(
+                sleutel, GLib.Variant('ai', kern.DRUK[round(s.get_value())])))
+            h = Gtk.Box(spacing=8)
+            for w in (Gtk.Label(label=T('Zacht')), s, Gtk.Label(label=T('Stevig'))):
+                h.pack_start(w, False, False, 0)
+            return h
+        erbij('1  ' + T('Punt'), gevoel('pressure-curve'))
+        for i, titel in enumerate((T('Onderste knop'), T('Bovenste knop'))):
+            erbij('%d  %s' % (i + 2, titel), self.penknop(i, eigen, bureau, bewaar_eigen))
+        erbij('4  ' + T('Gum'), gevoel('eraser-pressure-curve'))
+        if kern.WAYLAND:
+            erbij('', Gtk.Label(label=T('Toetsen en pannen op de penknoppen werken alleen onder X11.'), xalign=0),
+                  True)
+        erbij('', self.proefvlak(), True)
+        return g
+
+    def penknop(self, i, eigen, bureau, bewaar_eigen):
+        h = Gtk.Box(spacing=8)
+        c = Gtk.ComboBoxText()
+        for waarde, oms in kern.PEN_GEWOON:
+            c.append('gewoon:' + waarde, oms)
+        if not kern.WAYLAND:
+            for soort, oms, _ in kern.ACTIES:
+                if soort in kern.PEN_ACTIES:
+                    c.append(soort, oms)
+        k = eigen['knoppen'][i]
+        c.set_active_id(k[0] if k else 'gewoon:' + (bureau.get_string(kern.PEN_SLEUTEL[i]) if bureau else 'default'))
+        h.pack_start(c, False, False, 0)
+        extra = Gtk.Box(width_request=170)
+        h.pack_start(extra, False, False, 0)
+
+        def zet_extra():
+            for w in extra.get_children():
+                w.destroy()
+            k = eigen['knoppen'][i]
+            if k and k[0] == 'toets':
+                extra.pack_start(self.toetsknop(k[1], lambda t: (k.__setitem__(1, t), bewaar_eigen())), True, True, 0)
+            elif k and k[0] == 'commando':
+                w = Gtk.Entry(text=k[1], placeholder_text=T('bijvoorbeeld krita'))
+                w.connect('changed', lambda w: (k.__setitem__(1, w.get_text()), bewaar_eigen()))
+                extra.pack_start(w, True, True, 0)
+            extra.show_all()
+
+        def ander(c):
+            keuze = c.get_active_id()
+            if keuze.startswith('gewoon:'):
+                eigen['knoppen'][i] = None
+                if bureau:
+                    bureau.set_string(kern.PEN_SLEUTEL[i], keuze[7:])
+            else:
+                eigen['knoppen'][i] = [keuze, '']
+                if bureau:
+                    bureau.set_string(kern.PEN_SLEUTEL[i], 'default')
+            bewaar_eigen()
+            zet_extra()
+        c.connect('changed', ander)
+        zet_extra()
+        return h
+
+    def vergeet_pen(self, _):
+        if not self.vraag(T('%s vergeten? De instellingen van deze pen gaan verloren.')
+                          % kern.pen_naam(self.cfg, self.pen), T('Vergeten')):
+            return
+        bureau = kern.pen_bureaublad(self.pen)
+        if bureau:
+            for sleutel in bureau.props.settings_schema.list_keys():
+                bureau.reset(sleutel)
+            Gio.Settings.sync()
+        self.cfg['pennen'].pop(self.pen, None)
+        log = kern.pen_log()
+        log['pennen'].pop(self.pen, None)
+        if log.get('laatst') == self.pen:
+            log.pop('laatst')
+        with open(kern.PENLOG, 'w') as f:
+            json.dump(log, f)
+        self.straks()
+        self.pen = None
+        GLib.idle_add(self.kies_pen, None)
+
+    def proefvlak(self):
+        p = Proefvlak(lambda serie: serie != self.pen and GLib.idle_add(self.kies_pen, serie))
+        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        h = Gtk.Box(spacing=12)
+        h.pack_start(Gtk.Label(label=T('Probeer hier'), xalign=0), False, False, 0)
+        h.pack_start(p.druk, False, False, 0)
+        b = Gtk.Button(label=T('Wissen'))
+        b.connect('clicked', lambda _: p.wis())
+        h.pack_end(b, False, False, 0)
+        v.pack_start(h, False, False, 0)
+        v.pack_start(p, False, False, 0)
+        return v
 
     def p_menu(self):
         g = rooster()
