@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Wacom Intuos4 knoppen en schermpjes
+Name[en]=Wacom Intuos4 keys and displays
+Exec=intuos4-daemon
+Icon=input-tablet
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-Delay=5
