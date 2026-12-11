@@ -49,9 +49,9 @@ EN = {
     'Eigen scherminstelling voor ': 'Custom screen settings for ',
     # instellingenvenster
     'Alle programma\'s': 'All programs', 'Instellingen voor': 'Settings for', 'Programma toevoegen': 'Add program',
-    'Dit programma verwijderen': 'Remove this program', 'Knoppen': 'Keys', 'Schermpjes': 'Displays',
+    'Dit programma verwijderen': 'Remove this program', 'Knoppen': 'Keys',
     'Standaard herstellen…': 'Restore defaults…', 'Wijzigingen werken meteen': 'Changes apply immediately',
-    'Annuleren': 'Cancel', 'Toevoegen': 'Add', 
+    'Annuleren': 'Cancel', 'Toevoegen': 'Add',
     'De instellingen voor %s verwijderen?': 'Delete the settings for %s?',
     'Alle Wacom-instellingen terugzetten naar de standaard?': 'Restore all Wacom settings to their defaults?',
     'Terugzetten': 'Restore', 'Eigen knoppen voor ': 'Custom keys for ', 'Schermpje': 'Display', 'Tekst': 'Text',
@@ -60,7 +60,7 @@ EN = {
         'The text can wrap to a second line after a hyphen or space',
     'De acht vakken van het ronde menu, met de klok mee vanaf boven. Dit menu geldt voor alle programma\'s.':
         'The eight slots of the radial menu, clockwise from the top. This menu is used in all programs.',
-    
+
     # pen
     'Standaard': 'Default', 'Terug': 'Back', 'Vooruit': 'Forward', 'Naam': 'Name', 'Zacht': 'Soft', 'Stevig': 'Firm',
     'Punt': 'Tip', 'Onderste knop': 'Lower button', 'Bovenste knop': 'Upper button', 'Gum': 'Eraser',
@@ -81,11 +81,11 @@ EN = {
     'Je eigen knoppen, ringfuncties, programma\'s, schermkeuze en pennamen gaan verloren.':
         'Your own keys, ring functions, programs, screen choices and pen names will be lost.',
     'Nu gelden de instellingen van Alle programma\'s.': 'The settings of All programs apply now.',
-    'Boven de ring': 'Above the ring', 'Onder de ring': 'Below the ring', 'Donker': 'Dark', 'Licht': 'Bright',
-    'Helderheid': 'Brightness', 'Functies': 'Functions', 'Tablet': 'Tablet', 'Pen naar': 'Pen goes to',
+    'ring': 'ring', 'Helderheid van de schermpjes': 'Brightness of the displays', 'Donker': 'Dark', 'Licht': 'Bright',
+    'Pen naar': 'Pen goes to',
     'De knop Schermwissel springt langs de schermen die aangevinkt zijn.':
         'The Display toggle key cycles through the screens that are checked.',
-    'Punt, knoppen en gum': 'Tip, buttons and eraser', 'Vergeten…': 'Forget…', '%s vergeten?': 'Forget %s?',
+    'Vergeten…': 'Forget…', '%s vergeten?': 'Forget %s?',
     'De instellingen van deze pen gaan verloren. Houd je hem later weer bij het tablet, dan komt hij terug in de lijst.':
         'The settings of this pen will be lost. Hold it near the tablet again later and it will be back in the list.',
     'De lijn wordt dikker als je harder drukt. Met de gum veeg je uit.':

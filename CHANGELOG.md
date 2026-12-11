@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 1.5.1 (12 december 2026)
+
+- Het instellingenvenster is een derde lager; alle tabbladen passen zonder schuiven
+
 ## 1.5.0 (12 december 2026)
 
 - Nieuwe indeling: elk tabblad heeft kopjes, uitleg en een vaste labelkolom, en schuift als het venster te klein is
