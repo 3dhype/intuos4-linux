@@ -1,7 +1,8 @@
 #!/usr/bin/python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Instellingenvenster voor de Wacom Intuos4. Elke wijziging werkt meteen."""
-import json, math, os, sys
+import json, math, os, sys, time
+import cairo
 sys.dont_write_bytecode = True
 import intuos4 as kern
 from gi.repository import Gtk, Gdk, GdkPixbuf, Gio, GLib
@@ -267,57 +268,79 @@ class Pentekening(Gtk.DrawingArea):
 
 
 class Proefvlak(Gtk.DrawingArea):
-    """Vlak om de pen te proberen: de lijn wordt dikker als je harder drukt; de gum veegt uit."""
+    """Vlak om de pen te proberen: de lijn wordt dikker als je harder drukt; de gum veegt uit.
+    Elk lijnstukje wordt één keer op een eigen beeld getekend, zodat lang tekenen niet trager wordt."""
+    B, H = 440, 110
+
     def __init__(self, pen_gezien):
         super().__init__()
-        self.set_size_request(440, 110)
+        self.set_size_request(self.B, self.H)
         self.set_halign(Gtk.Align.START)
-        self.lijnen, self.vorig, self.pen_gezien = [], None, pen_gezien
-        self.druk = Gtk.Label(label='', xalign=0)
+        self.vorig, self.pen_gezien, self.serie, self.getoond = None, pen_gezien, None, 0
+        self.beeld = cairo.ImageSurface(cairo.FORMAT_RGB24, self.B, self.H)
+        self.wis()
+        self.druk = Gtk.Label(label='', xalign=0, width_chars=12)
         self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK
-                        | Gdk.EventMask.POINTER_MOTION_MASK | Gdk.EventMask.PROXIMITY_IN_MASK)
+                        | Gdk.EventMask.POINTER_MOTION_MASK)
         self.connect('draw', self.teken)
         self.connect('button-press-event', self.neer)
         self.connect('motion-notify-event', self.beweeg)
-        self.connect('button-release-event', lambda *_: setattr(self, 'vorig', None))
+        self.connect('button-release-event', self.los)
 
     def wis(self):
-        self.lijnen = []
+        cr = cairo.Context(self.beeld)
+        cr.set_source_rgb(.1, .1, .11)
+        cr.paint()
         self.queue_draw()
 
-    def gegevens(self, e):
-        tool = e.get_device_tool()
-        if tool and tool.get_serial():
-            self.pen_gezien('%x' % tool.get_serial())
-        ok, druk = e.get_axis(Gdk.AxisUse.PRESSURE)
+    @staticmethod
+    def gegevens(e):
+        """(druk 0 tot 1, gum, serie of None) van een gebeurtenis."""
+        ok, druk = Gdk.Event.get_axis(e, Gdk.AxisUse.PRESSURE)
+        tool = Gdk.Event.get_device_tool(e)
+        bron = Gdk.Event.get_source_device(e)
         gum = bool(tool and tool.get_tool_type() == Gdk.DeviceToolType.ERASER) or \
-            e.get_source_device().get_source() == Gdk.InputSource.ERASER
-        return (druk if ok else .5), gum
+            bool(bron and bron.get_source() == Gdk.InputSource.ERASER)
+        serie = '%x' % tool.get_serial() if tool and tool.get_serial() else None
+        return (druk if ok else .5), gum, serie
 
     def neer(self, _, e):
         self.vorig = (e.x, e.y)
         self.beweeg(_, e)
+        return True
+
+    def los(self, *_):
+        self.vorig = None
+        if self.serie:                  # pas na het tekenen een andere pen kiezen
+            self.pen_gezien(self.serie)
+        return True
 
     def beweeg(self, _, e):
-        druk, gum = self.gegevens(e)
-        self.druk.set_text('%s: %d%%' % (T('Druk'), round(druk * 100)) if self.vorig else '')
-        if self.vorig:
-            self.lijnen.append((self.vorig, (e.x, e.y), 1 + druk * 9 if not gum else 18, gum))
-            self.vorig = (e.x, e.y)
-            self.queue_draw()
+        druk, gum, self.serie = self.gegevens(e)
+        if not self.vorig:
+            return False
+        nu = time.monotonic()
+        if nu - self.getoond > .05:
+            self.druk.set_text('%s: %d%%' % (T('Druk'), round(druk * 100)))
+            self.getoond = nu
+        dik = 18 if gum else 1 + druk * 9
+        (x0, y0), (x1, y1) = self.vorig, (e.x, e.y)
+        cr = cairo.Context(self.beeld)
+        cr.set_source_rgb(*((.1, .1, .11) if gum else (.45, .62, 1)))
+        cr.set_line_width(dik)
+        cr.set_line_cap(cairo.LINE_CAP_ROUND)
+        cr.move_to(x0, y0)
+        cr.line_to(x1, y1)
+        cr.stroke()
+        r = dik / 2 + 2
+        self.queue_draw_area(int(min(x0, x1) - r), int(min(y0, y1) - r), int(abs(x1 - x0) + 2 * r) + 1,
+                             int(abs(y1 - y0) + 2 * r) + 1)
+        self.vorig = (e.x, e.y)
+        return True
 
     def teken(self, _, cr):
-        a = self.get_allocation()
-        cr.rectangle(0, 0, a.width, a.height)
-        cr.set_source_rgb(.1, .1, .11)
-        cr.fill()
-        cr.set_line_cap(1)
-        for (x0, y0), (x1, y1), dik, gum in self.lijnen:
-            cr.set_source_rgb(*((.1, .1, .11) if gum else (.45, .62, 1)))
-            cr.set_line_width(dik)
-            cr.move_to(x0, y0)
-            cr.line_to(x1, y1)
-            cr.stroke()
+        cr.set_source_surface(self.beeld, 0, 0)
+        cr.paint()
 
 
 class Instellingen(Gtk.ApplicationWindow):
@@ -715,7 +738,7 @@ class Instellingen(Gtk.ApplicationWindow):
         stand = self.lees_pen(False)
         if stand is False:
             return False
-        if stand and stand[0] != self.pen:
+        if stand and stand[0] != self.pen and not getattr(self, 'tekent', False):
             self.kies_pen(stand[0])
         return True
 
@@ -885,7 +908,10 @@ class Instellingen(Gtk.ApplicationWindow):
         GLib.idle_add(self.kies_pen, None)
 
     def proefvlak(self):
-        p = Proefvlak(lambda serie: serie != self.pen and GLib.idle_add(self.kies_pen, serie))
+        p = Proefvlak(lambda serie: kern.WAYLAND and serie != self.pen and GLib.idle_add(self.kies_pen, serie))
+        p.connect('button-press-event', lambda *_: setattr(self, 'tekent', True))
+        p.connect('button-release-event', lambda *_: setattr(self, 'tekent', False))
+        p.connect('destroy', lambda *_: setattr(self, 'tekent', False))
         v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         h = Gtk.Box(spacing=12)
         h.pack_start(Gtk.Label(label=T('Probeer hier'), xalign=0), False, False, 0)

@@ -32,7 +32,7 @@ driver does. The program is in Dutch on Dutch systems and in English everywhere 
 Download the `.deb` from [Releases](../../releases), then run this in the folder it is in:
 
 ```bash
-sudo apt install ./intuos4-linux_1.4.0_all.deb
+sudo apt install ./intuos4-linux_1.4.1_all.deb
 ```
 
 Log out and back in. The settings are in the menu as **Intuos4 settings**.

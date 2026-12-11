@@ -1,5 +1,11 @@
 # Wijzigingen
 
+## 1.4.1 (12 december 2026)
+
+- Het proefvlak gaf bij elke beweging een fout en kon het venster laten vastlopen
+- Tekenen in het proefvlak blijft snel, ook na lang tekenen
+- Het tabblad wisselt niet meer van pen terwijl je tekent
+
 ## 1.4.0 (12 december 2026)
 
 - Tabblad Pen: drukgevoeligheid van punt en gum, en wat de twee penknoppen doen
