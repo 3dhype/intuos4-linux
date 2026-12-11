@@ -32,8 +32,6 @@ EN = {
     # toetsnamen
     'Spatie': 'Space', 'wiel omhoog': 'wheel up', 'wiel omlaag': 'wheel down', 'harder': 'louder', 'zachter': 'quieter',
     'Toetsen kiezen': 'Choose keys', 'Kies toetsen…': 'Choose keys…',
-    'Druk op de toets of combinatie…\n\nVoor alleen Shift, Ctrl of Alt: druk die in en laat los.':
-        'Press the key or combination…\n\nFor just Shift, Ctrl or Alt: press it and let go.',
     # schermen
     'Scherm %d': 'Screen %d', 'Linker scherm': 'Left screen', 'Middelste scherm': 'Middle screen',
     'Rechter scherm': 'Right screen', 'Alle schermen': 'All screens', 'Deel van het scherm': 'Part of the screen',
@@ -53,16 +51,16 @@ EN = {
     'Alle programma\'s': 'All programs', 'Instellingen voor': 'Settings for', 'Programma toevoegen': 'Add program',
     'Dit programma verwijderen': 'Remove this program', 'Knoppen': 'Keys', 'Schermpjes': 'Displays',
     'Standaard herstellen…': 'Restore defaults…', 'Wijzigingen werken meteen': 'Changes apply immediately',
-    'Annuleren': 'Cancel', 'Toevoegen': 'Add', 'Kies een programma dat nu open is:': 'Choose a program that is open now:',
+    'Annuleren': 'Cancel', 'Toevoegen': 'Add', 
     'De instellingen voor %s verwijderen?': 'Delete the settings for %s?',
     'Alle Wacom-instellingen terugzetten naar de standaard?': 'Restore all Wacom settings to their defaults?',
     'Terugzetten': 'Restore', 'Eigen knoppen voor ': 'Custom keys for ', 'Schermpje': 'Display', 'Tekst': 'Text',
-    'Actie': 'Action', '— ring —': '— ring —', 'bijvoorbeeld krita': 'for example krita',
+    'Actie': 'Action', 'bijvoorbeeld krita': 'for example krita',
     'Na een streepje of spatie mag de tekst naar de tweede regel':
         'The text can wrap to a second line after a hyphen or space',
     'De acht vakken van het ronde menu, met de klok mee vanaf boven. Dit menu geldt voor alle programma\'s.':
         'The eight slots of the radial menu, clockwise from the top. This menu is used in all programs.',
-    'Helderheid van de schermpjes': 'Brightness of the displays',
+    
     # pen
     'Standaard': 'Default', 'Terug': 'Back', 'Vooruit': 'Forward', 'Naam': 'Name', 'Zacht': 'Soft', 'Stevig': 'Firm',
     'Punt': 'Tip', 'Onderste knop': 'Lower button', 'Bovenste knop': 'Upper button', 'Gum': 'Eraser',
@@ -71,8 +69,28 @@ EN = {
     'Teken in het proefvlak om de pen te kiezen.': 'Draw in the test area to select the pen.',
     'Peninstellingen gelden voor alle programma\'s.': 'Pen settings apply to all programs.',
     'Toetsen en pannen op de penknoppen werken alleen onder X11.': 'Keys and panning on the pen buttons only work on X11.',
-    '%s vergeten? De instellingen van deze pen gaan verloren.': 'Forget %s? The settings of this pen will be lost.',
     'Pen': 'Pen', 'Probeer hier': 'Try it here', 'Wissen': 'Clear', 'Druk': 'Pressure',
+    # indeling
+    'Druk op de toets of combinatie': 'Press the key or combination',
+    'Voor alleen Shift, Ctrl of Alt: druk die in en laat los.': 'For just Shift, Ctrl or Alt: press it and let go.',
+    'Kies een programma dat nu open is': 'Choose a program that is open now',
+    'Daarna kun je knoppen, ring en scherm voor dit programma apart instellen. Staat het er niet bij, open het dan eerst.':
+        'You can then set keys, ring and screen separately for this program. Not in the list? Open it first.',
+    'Daarna gelden voor dit programma weer de instellingen van Alle programma\'s.':
+        'This program will then use the settings of All programs again.',
+    'Je eigen knoppen, ringfuncties, programma\'s, schermkeuze en pennamen gaan verloren.':
+        'Your own keys, ring functions, programs, screen choices and pen names will be lost.',
+    'Nu gelden de instellingen van Alle programma\'s.': 'The settings of All programs apply now.',
+    'Boven de ring': 'Above the ring', 'Onder de ring': 'Below the ring', 'Donker': 'Dark', 'Licht': 'Bright',
+    'Helderheid': 'Brightness', 'Functies': 'Functions', 'Tablet': 'Tablet', 'Pen naar': 'Pen goes to',
+    'De knop Schermwissel springt langs de schermen die aangevinkt zijn.':
+        'The Display toggle key cycles through the screens that are checked.',
+    'Punt, knoppen en gum': 'Tip, buttons and eraser', 'Vergeten…': 'Forget…', '%s vergeten?': 'Forget %s?',
+    'De instellingen van deze pen gaan verloren. Houd je hem later weer bij het tablet, dan komt hij terug in de lijst.':
+        'The settings of this pen will be lost. Hold it near the tablet again later and it will be back in the list.',
+    'De lijn wordt dikker als je harder drukt. Met de gum veeg je uit.':
+        'The line gets thicker as you press harder. The eraser wipes it out.',
+    'Toetsen': 'Keys',
     # meldingen
     '(boven naar beneden)': '(top to bottom)',
     '<span size="x-large">Precisie werkt niet onder Wayland</span>':

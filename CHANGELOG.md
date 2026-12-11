@@ -1,5 +1,11 @@
 # Wijzigingen
 
+## 1.5.0 (12 december 2026)
+
+- Nieuwe indeling: elk tabblad heeft kopjes, uitleg en een vaste labelkolom, en schuift als het venster te klein is
+- De helderheid van de schermpjes staat nu onder Knoppen; het tabblad Schermpjes is weg
+- Dialoogvensters met uitleg en een duidelijke hoofdknop; terugzetten en verwijderen vragen eerst bevestiging
+
 ## 1.4.1 (12 december 2026)
 
 - Het proefvlak gaf bij elke beweging een fout en kon het venster laten vastlopen
