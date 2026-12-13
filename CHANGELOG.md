@@ -1,5 +1,10 @@
 # Wijzigingen
 
+## 1.8.7 (13 december 2026)
+
+- Wayland: in programma's op basis van Chromium, zoals Chrome en Electron-apps, is de cursor nu altijd te zien. Cinnamon
+  tekent daar geen pencursor, dus loopt de muiscursor met de pen mee. Tijdens slepen en selecteren staat hij stil
+
 ## 1.8.6 (13 december 2026)
 
 - Wayland: de cursor komt weer terug als je de pen optilt en in hetzelfde venster terugzet

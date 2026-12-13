@@ -110,6 +110,8 @@ class Toetsen(unittest.TestCase):
         t.uit = SimpleNamespace(write=lambda s, c, v: self.log.append((c, v)), syn=lambda: None)
         t.pen_xy, t.pen_vlak, t.muis_bij = [None, None], None, None
         t.thuis, t.klok, t.pen_bij, t.pen_was = None, None, True, True
+        t.lijst, t.mee, t.punt_neer = [], False, False
+        t.volger = SimpleNamespace(write=lambda s, c, v: self.log.append(('volg', c, v)), syn=lambda: None)
         self.addCleanup(lambda: t.klok and w.GLib.source_remove(t.klok))
         t.vast, t.ogen, t.ring, t.pan_aan, t.pen_y, t.app = {}, [], w.Ring(), False, None, 'standaard'
         namen = {'Control_L': e.KEY_LEFTCTRL, 'z': e.KEY_Z, 'space': e.KEY_SPACE}
@@ -171,6 +173,38 @@ class Toetsen(unittest.TestCase):
         w.GLib.source_remove(self.t.klok)
         self.assertFalse(self.t.zet_terug())
         self.assertEqual(self.log, [])
+
+    def test_muis_loopt_mee_boven_chromium(self):
+        self.t.lijst = [[0, 0, 3840, 1200, 7], [100, 100, 500, 500, 8], [300, 300, 50, 50, 7]]
+        with mock.patch.dict(w._chromium, {7: False, 8: True}, clear=True), \
+                mock.patch.object(w, 'muisplek', lambda: w._muis), \
+                mock.patch.object(w, 'bureaubladvlak', lambda: (0, 0, 3840, 1200)):
+            self.t.volg_pen((50, 50))               # ander programma
+            self.t.volg_pen((310, 310))             # ander venster ligt eroverheen
+            self.assertEqual(self.log, [])
+            self.t.volg_pen((150, 200))
+            x, y = [v for _, _, v in self.log]
+            self.assertEqual((x * 3840 // w.VOLGMAAT, y * 1200 // w.VOLGMAAT), (150, 200))
+            self.t.thuis = self.terug
+            w._pen = (150, 200)
+            self.assertFalse(self.t.zet_terug())    # blijft bij de pen
+            self.t.volg_pen((150, 200))             # pen ligt stil
+            self.t.punt_neer = True
+            self.t.volg_pen((160, 200))             # slepen: niet storen
+            self.assertEqual(len(self.log), 2)
+            self.t.punt_neer = False
+            self.log.clear()
+            self.t.volg_pen((50, 50))               # weer uit het venster
+            w.GLib.source_remove(self.t.klok)
+            self.assertFalse(self.t.zet_terug())
+            self.assertEqual([p for p in self.log if p[0] == 'muis'], [('muis', self.terug)])
+
+    def test_chromium_herkennen(self):
+        with mock.patch.dict(w._chromium, clear=True), mock.patch('os.readlink', lambda p: '/opt/app/app'), \
+                mock.patch('os.path.exists', lambda p: p == '/opt/app/chrome_100_percent.pak'):
+            self.assertTrue(w.chromium(5))
+            self.assertFalse(w.chromium(0))
+        self.assertFalse(w.chromium(os.getpid()))
 
     def test_hoek_rechtsonder(self):
         staat = {1: (0, 0, 0, (1920, 1200, 0, 0)), 2: (0, 0, 0, (1920, 1200, 1920, 0))}
