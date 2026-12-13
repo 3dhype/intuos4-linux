@@ -109,6 +109,8 @@ EN = {
     'Toetsen': 'Keys',
     # meldingen
     '(boven naar beneden)': '(top to bottom)',
+    'Een kleiner deel van het tablet kiezen kan niet onder Wayland.':
+        'Choosing a smaller part of the tablet is not possible on Wayland.',
     '<span size="x-large">Precisie werkt niet onder Wayland</span>':
         '<span size="x-large">Precision mode does not work on Wayland</span>',
     # logboek

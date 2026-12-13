@@ -1014,11 +1014,12 @@ class Instellingen(Gtk.ApplicationWindow):
         g2.attach(v, 0, 0, 1, 1)
 
         s3, g3 = self.sectie(T('Tabletvlak'))
-        vlak = sch['vlak']
+        vlak = [0, 0, 1, 1] if kern.WAYLAND else sch['vlak']
         tb, th = kern.TABLET
 
         def echt():
-            l, t, r, o = kern.tabletvlak(sch['vlak'], db, dh, sch['verhouding'])
+            l, t, r, o = (kern._wl().tabletvlak(db, dh, sch['verhouding']) if kern.WAYLAND
+                          else kern.tabletvlak(vlak, db, dh, sch['verhouding']))
             return l * tb, t * th, (r - l) * tb, (o - t) * th
         hand = self.cfg['linkshandig']
         links = kern.LINKS if hand is None else hand
@@ -1027,15 +1028,18 @@ class Instellingen(Gtk.ApplicationWindow):
         knoppen = prof['knoppen'] or self.cfg['programmas']['standaard']['knoppen']
         v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         v.pack_start(Sleepvlak((0, 0, tb, th), [((0, 0, tb, th), '')], echt() if pen else None,
+                               None if kern.WAYLAND else
                                lambda n: zet('vlak', [n[0] / tb, n[1] / th, (n[0] + n[2]) / tb, (n[1] + n[3]) / th]),
                                lambda: (vlak[0] * tb, vlak[1] * th, (vlak[2] - vlak[0]) * tb, (vlak[3] - vlak[1]) * th),
                                hoogte=190, breedte=310, kader=kader, onder=teken_tablet(knoppen, links)), False, False, 0)
-        v.pack_start(grijs(T('Sleep in het werkvlak om een kleiner deel van het tablet te gebruiken.'),
+        v.pack_start(grijs(T('Een kleiner deel van het tablet kiezen kan niet onder Wayland.') if kern.WAYLAND else
+                           T('Sleep in het werkvlak om een kleiner deel van het tablet te gebruiken.'),
                            max_width_chars=42), False, False, 0)
         h2 = Gtk.Box(spacing=12)
         kn = Gtk.Button(label=T('Hele tablet'))
         kn.connect('clicked', lambda _: zet('vlak', [0, 0, 1, 1]))
-        h2.pack_start(kn, False, False, 0)
+        if not kern.WAYLAND:
+            h2.pack_start(kn, False, False, 0)
         vh = Gtk.CheckButton(label=T('Verhouding van het scherm behouden'), active=sch['verhouding'])
         vh.connect('toggled', lambda c: zet('verhouding', c.get_active()))
         h2.pack_start(vh, False, False, 0)

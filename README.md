@@ -41,7 +41,7 @@ Op de Cintiq Companion:
 Download de `.deb` bij [Releases](../../releases) en installeer hem in de map waar hij staat:
 
 ```bash
-sudo apt install ./intuos4-linux_1.8.2_all.deb
+sudo apt install ./intuos4-linux_1.8.3_all.deb
 ```
 
 Log daarna uit en weer in. De instellingen staan in het menu als **Wacom-instellingen**.
@@ -54,8 +54,8 @@ sudo apt remove intuos4-linux
 
 ## Wayland
 
-Gemaakt voor Cinnamon en daar deels getest (6.6, met de Intuos4 L). De precisiestand en een zelf getekend deel van het scherm
-kunnen daar niet. Op GNOME gelden de instellingen voor alle programma's; op andere bureaubladen werkt de
+Gemaakt voor Cinnamon en daar deels getest (6.6, met de Intuos4 L). De precisiestand en een zelf getekend deel van het
+scherm of het tablet kunnen daar niet. Op GNOME gelden de instellingen voor alle programma's; op andere bureaubladen werkt de
 schermtoewijzing niet.
 
 ## Rechten

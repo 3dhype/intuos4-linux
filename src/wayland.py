@@ -141,6 +141,18 @@ def monitorlijst():
     return [(a, s[3]) for a, s in staat().items()]
 
 
+def tabletvlak(b, h, verhouding):
+    """Het tabletdeel (0 tot 1) dat het bureaublad gebruikt voor een scherm van b bij h.
+
+    Een zelf gekozen deel kan niet: libinput slaat 'area' over bij een tablet zonder scherm. 'keep-aspect' werkt wel
+    en neemt bij een breed scherm de bovenste strook, bij een smal scherm de linkerstrook.
+    """
+    if not verhouding:
+        return 0, 0, 1, 1
+    r = kern.TABLET[0] / kern.TABLET[1] * h / b
+    return (0, 0, 1 / r, 1) if r > 1 else (0, 0, 1, r)
+
+
 def bureaublad(nummer):
     """De tabletinstellingen van het bureaublad, of None."""
     for naam in (('cinnamon', 'gnome') if 'cinnamon' in os.environ.get('XDG_CURRENT_DESKTOP', '').lower()
@@ -384,14 +396,16 @@ class IntuosWayland(kern.Intuos):
         if not st:
             return
         doel = 'alles' if self.doel() == 'deel' else self.doel()
-        w, h, *_ = kern.doelvlak(doel, sch['deel'])
-        l, t, r, o = kern.tabletvlak(sch['vlak'], w, h, sch['verhouding'])
-        self.pen_vlak = None if muis else ((l, t, r, o), kern.doelvlak(doel, sch['deel']))
+        scherm = kern.doelvlak(doel, sch['deel'])
+        self.pen_vlak = None if muis else (tabletvlak(*scherm[:2], sch['verhouding']), scherm)
         s = staat().get(doel)
+        uitgang = GLib.Variant('as', s[:3] if s else ['', '', ''])
+        if st.get_value('output') != uitgang:
+            st.set_boolean('keep-aspect', False)    # Cinnamon rekent de verhouding alleen uit als deze verandert
         for sleutel, waarde in (('mapping', GLib.Variant('s', 'relative' if muis else 'absolute')),
-                                ('keep-aspect', GLib.Variant('b', False)),
-                                ('output', GLib.Variant('as', s[:3] if s else ['', '', ''])),
-                                ('area', GLib.Variant('ad', [l, 1 - r, t, 1 - o]))):
+                                ('output', uitgang),
+                                ('area', GLib.Variant('ad', [0, 0, 0, 0])),
+                                ('keep-aspect', GLib.Variant('b', sch['verhouding']))):
             if st.get_value(sleutel) != waarde:
                 st.set_value(sleutel, waarde)
 

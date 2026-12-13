@@ -1,5 +1,10 @@
 # Wijzigingen
 
+## 1.8.3 (13 december 2026)
+
+- Wayland: de verhouding van het scherm klopt nu, zodat een cirkel rond blijft, en het radiaalmenu komt precies bij de pen
+- Wayland: een kleiner deel van het tablet kiezen kan daar niet; het venster zegt dat nu
+
 ## 1.8.2 (13 december 2026)
 
 - Wayland: het radiaalmenu en de meldingen verschijnen bij de pen, niet meer bij de stilstaande muiscursor

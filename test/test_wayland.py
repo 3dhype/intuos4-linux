@@ -74,6 +74,12 @@ class Cursor(unittest.TestCase):
         self.pen((3000, 200))
         self.assertEqual(w.cursor(), (3000, 200))
 
+    def test_verhouding(self):
+        with mock.patch.object(k, 'TABLET', (65024, 40640)):
+            self.assertEqual(w.tabletvlak(3840, 1200, True), (0, 0, 1, .5))
+            self.assertEqual(w.tabletvlak(1200, 1500, True), (0, 0, .5, 1))
+            self.assertEqual(w.tabletvlak(3840, 1200, False), (0, 0, 1, 1))
+
     def test_penplek(self):
         b, h = k.TABLET
         vlak, scherm = (0, 0, 1, .5), (3840, 1200, 0, 0)
