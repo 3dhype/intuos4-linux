@@ -96,9 +96,9 @@ def echte_muis():
 
 
 def rand():
-    """Een plek aan de uiterste rechterrand, waar een muiscursor nagenoeg niet te zien is."""
+    """De hoek rechtsonder: daar valt de muiscursor op een paar beeldpunten na buiten het scherm."""
     b, h, x, y = max((s[3] for s in staat().values()), key=lambda v: v[2] + v[0], default=(0, 0, 0, 0))
-    return (x + b - 1, y + h * 3 // 4) if b else None
+    return (x + b - 1, y + h - 1) if b else None
 
 
 def penplek(x, y, vlak, scherm):
@@ -370,9 +370,7 @@ class IntuosWayland(kern.Intuos):
         plek = _pen
         if not self.uit or not plek:
             return
-        if self.klok:
-            GLib.source_remove(self.klok)
-        self.klok = GLib.timeout_add(500, self.zet_terug)
+        self.straks_terug()
         if dichtbij(plek, self.muis_bij) and dichtbij(plek, _muis):
             return
         if not self.thuis:
@@ -392,13 +390,18 @@ class IntuosWayland(kern.Intuos):
         """Zonder muis neemt de muiscursor het over als de pen weg is: het bureaublad wist dan de pencursor."""
         if not self.uit or echte_muis():
             return
-        if self.pen_bij:
-            plek = rand()
-        else:
-            cursor()
-            plek = _pen
-        if plek and self.verplaats(plek):
-            self.muis_bij, self.thuis = None if self.pen_bij else plek, None
+        if self.pen_bij:        # meteen wegzetten zou de pencursor wissen, die het bureaublad nu juist opbouwt
+            self.thuis = rand()
+            self.straks_terug()
+            return
+        cursor()
+        if _pen and self.verplaats(_pen):
+            self.muis_bij, self.thuis = _pen, None
+
+    def straks_terug(self):
+        if self.klok:
+            GLib.source_remove(self.klok)
+        self.klok = GLib.timeout_add(500, self.zet_terug)
 
     def zet_terug(self):
         """Zet de geleende muiscursor weer weg, anders staan er twee cursors in beeld."""

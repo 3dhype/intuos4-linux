@@ -92,6 +92,9 @@ class Cursor(unittest.TestCase):
             self.assertEqual(w.penplek(0, h // 2, vlak, (1920, 1200, 1920, 0)), (3839, 1199))
 
 
+RAND = w.rand       # de tests hieronder vervangen hem
+
+
 class Toetsen(unittest.TestCase):
     terug = (3839, 900)
 
@@ -153,8 +156,26 @@ class Toetsen(unittest.TestCase):
                                             (e.EV_KEY, e.BTN_TOOL_PEN, tool), (e.EV_SYN, 0, 0)):
                     if waarde is not None:
                         self.t.lees_pen(soort, code, waarde)
+        self.assertEqual([p for s, p in self.log if s == 'muis'], [(3839, 0)])     # nog niet: dat wist de pencursor
+        w.GLib.source_remove(self.t.klok)
+        self.assertFalse(self.t.zet_terug())
         self.assertEqual([p for s, p in self.log if s == 'muis'], [(3839, 0), self.terug])
         self.assertEqual(w._pen, (3839, 1199))
+
+    def test_pen_kort_terug_dan_blijft_de_cursor(self):
+        w._pen = (10, 10)
+        for bij in (False, True, False):
+            self.t.pen_bij = bij
+            self.t.wissel_cursor()
+        self.log.clear()
+        w.GLib.source_remove(self.t.klok)
+        self.assertFalse(self.t.zet_terug())
+        self.assertEqual(self.log, [])
+
+    def test_hoek_rechtsonder(self):
+        staat = {1: (0, 0, 0, (1920, 1200, 0, 0)), 2: (0, 0, 0, (1920, 1200, 1920, 0))}
+        with mock.patch.object(w, 'staat', lambda: staat):
+            self.assertEqual(RAND(), (3839, 1199))
 
     def test_muis_in_gebruik_blijft_staan(self):
         w._muis, self.t.thuis = (0, 0), (5, 5)

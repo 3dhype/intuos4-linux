@@ -1,5 +1,10 @@
 # Wijzigingen
 
+## 1.8.6 (13 december 2026)
+
+- Wayland: de cursor komt weer terug als je de pen optilt en in hetzelfde venster terugzet
+- Wayland: de ongebruikte muiscursor staat nu in de hoek rechtsonder, waar hij vrijwel niet te zien is
+
 ## 1.8.5 (13 december 2026)
 
 - Wayland: de cursor verdwijnt niet meer als je de pen optilt
