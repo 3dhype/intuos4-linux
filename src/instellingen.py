@@ -1,6 +1,6 @@
 #!/usr/bin/python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Instellingenvenster voor de Wacom Intuos4. Elke wijziging werkt meteen."""
+"""Instellingenvenster voor de Wacom Intuos4 en Cintiq Companion. Wijzigingen werken na Toepassen."""
 import json, math, os, sys, time
 import cairo
 sys.dont_write_bytecode = True

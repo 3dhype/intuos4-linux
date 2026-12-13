@@ -41,10 +41,10 @@ Op de Cintiq Companion:
 Download de `.deb` bij [Releases](../../releases) en installeer hem in de map waar hij staat:
 
 ```bash
-sudo apt install ./intuos4-linux_1.8.0_all.deb
+sudo apt install ./intuos4-linux_1.8.1_all.deb
 ```
 
-Log daarna uit en weer in. De instellingen staan in het menu als **Intuos4-instellingen**.
+Log daarna uit en weer in. De instellingen staan in het menu als **Wacom-instellingen**.
 
 Verwijderen:
 

@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 1.8.1 (13 december 2026)
+
+- Het programma heet in het menu nu Wacom-instellingen, zodat de naam ook bij de Cintiq Companion past
+
 ## 1.8.0 (13 december 2026)
 
 - Cintiq Companion: een tekening met genummerde knoppen, en een tekening van de computer met de aangesloten schermen
