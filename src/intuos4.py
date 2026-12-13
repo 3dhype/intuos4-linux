@@ -313,6 +313,25 @@ def druk_stand(curve):
     return min(range(len(DRUK)), key=lambda i: sum(abs(a - b) for a, b in zip(DRUK[i], curve)))
 
 
+def druk_om(druk, nu, straks):
+    """Rekent een druk (0 tot 1) die met curve 'nu' binnenkomt om naar wat curve 'straks' zou geven."""
+    if list(nu) == list(straks):
+        return druk
+
+    def punt(t, a, b):              # bezier van 0 naar 100 met stuurpunten a en b
+        return (3 * (1 - t) ** 2 * t * a + 3 * (1 - t) * t * t * b) / 100 + t ** 3
+
+    def zoek(waarde, a, b):         # bij welke t hoort deze waarde
+        laag, hoog = 0.0, 1.0
+        for _ in range(24):
+            mid = (laag + hoog) / 2
+            laag, hoog = (mid, hoog) if punt(mid, a, b) < waarde else (laag, mid)
+        return (laag + hoog) / 2
+    druk = max(0.0, min(1.0, druk))
+    kaal = punt(zoek(druk, nu[1], nu[3]), nu[0], nu[2])       # de druk zoals het tablet hem meet
+    return punt(zoek(kaal, straks[0], straks[2]), straks[1], straks[3])
+
+
 def keysym(naam):
     if naam in EXTRA:
         return EXTRA[naam]

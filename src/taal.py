@@ -99,8 +99,9 @@ EN = {
     'Vergeten…': 'Forget…', '%s vergeten?': 'Forget %s?',
     'De instellingen van deze pen gaan verloren zodra je op Toepassen drukt. Houd je hem later weer bij het tablet, dan komt hij terug in de lijst.':
         'The settings of this pen will be lost once you press Apply. Hold it near the tablet again later and it will be back in the list.',
-    'De lijn wordt dikker als je harder drukt. Een nieuwe instelling voel je na Toepassen.':
-        'The line gets thicker as you press harder. You will feel a new setting after Apply.',
+    'De lijn wordt dikker als je harder drukt. Je probeert hier de gekozen instelling, ook als die nog niet is '
+    'toegepast.':
+        'The line gets thicker as you press harder. This tries out the chosen setting, even before you apply it.',
     'Toepassen': 'Apply', 'Niet toepassen': 'Discard', 'Nog niet toegepast': 'Not applied yet',
     'Wijzigingen toepassen?': 'Apply changes?',
     'Je hebt instellingen veranderd die nog niet zijn toegepast.':

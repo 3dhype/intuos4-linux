@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 1.7.1 (13 december 2026)
+
+- Het proefvlak bij Pen gebruikt de gekozen drukgevoeligheid meteen, ook als die nog niet is toegepast
+
 ## 1.7.0 (13 december 2026)
 
 - Werkt nu ook op de Wacom Cintiq Companion (DTH-W1300), onder X11: acht knoppen, pen, radiaalmenu en schermkeuze

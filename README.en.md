@@ -33,7 +33,7 @@ driver does. It also works on the **Wacom Cintiq Companion** (the first one, DTH
 Download the `.deb` from [Releases](../../releases), then run this in the folder it is in:
 
 ```bash
-sudo apt install ./intuos4-linux_1.7.0_all.deb
+sudo apt install ./intuos4-linux_1.7.1_all.deb
 ```
 
 Log out and back in. The settings are in the menu as **Intuos4 settings**.

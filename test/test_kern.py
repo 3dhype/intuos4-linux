@@ -203,6 +203,17 @@ class Pennen(unittest.TestCase):
 
 
 
+class Drukproef(unittest.TestCase):
+    def test_omrekenen(self):
+        zacht, recht, stevig = k.DRUK[0], k.DRUK[3], k.DRUK[6]
+        for p in (0, .2, .5, .8, 1):
+            self.assertEqual(k.druk_om(p, recht, recht), p)
+            for a in k.DRUK:            # heen en terug komt op hetzelfde uit
+                self.assertAlmostEqual(k.druk_om(k.druk_om(p, recht, a), a, recht), p, places=2)
+        self.assertGreater(k.druk_om(.3, recht, zacht), .4)
+        self.assertLess(k.druk_om(.3, recht, stevig), .2)
+
+
 class Companion(unittest.TestCase):
     """De Cintiq Companion: acht knoppen zonder schermpjes, geen ring, pen op het eigen scherm."""
     EIGEN = ('LVDS-1', 'Ingebouwd', (1920, 1080, 0, 0))

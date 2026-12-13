@@ -302,8 +302,10 @@ class Proefvlak(Gtk.DrawingArea):
     Elk lijnstukje wordt één keer op een eigen beeld getekend, zodat lang tekenen niet trager wordt."""
     B, H = 440, 84
 
-    def __init__(self, pen_gezien):
+    def __init__(self, pen_gezien, omrekenen=lambda gum: None):
+        """omrekenen(gum) geeft een functie die de druk aanpast aan een nog niet toegepaste instelling, of None."""
         super().__init__()
+        self.omrekenen, self.om = omrekenen, None
         self.set_size_request(self.B, self.H)
         self.set_halign(Gtk.Align.START)
         self.vorig, self.pen_gezien, self.serie, self.getoond = None, pen_gezien, None, 0
@@ -336,6 +338,7 @@ class Proefvlak(Gtk.DrawingArea):
 
     def neer(self, _, e):
         self.vorig = (e.x, e.y)
+        self.om = self.omrekenen(self.gegevens(e)[1])
         self.beweeg(_, e)
         return True
 
@@ -349,11 +352,13 @@ class Proefvlak(Gtk.DrawingArea):
         druk, gum, self.serie = self.gegevens(e)
         if not self.vorig:
             return False
+        if self.om:
+            druk = self.om(druk)
         nu = time.monotonic()
         if nu - self.getoond > .05:
             self.druk.set_text('%s: %d%%' % (T('Druk'), round(druk * 100)))
             self.getoond = nu
-        dik = 18 if gum else 1 + druk * 9
+        dik = 4 + druk * 24 if gum else 1 + druk * 9
         (x0, y0), (x1, y1) = self.vorig, (e.x, e.y)
         cr = cairo.Context(self.beeld)
         cr.set_source_rgb(*((.1, .1, .11) if gum else (.45, .62, 1)))
@@ -1075,9 +1080,21 @@ class Instellingen(Gtk.ApplicationWindow):
         self.pen = None
         GLib.idle_add(self.kies_pen, None)
 
+    def druk_proef(self, gum):
+        """Functie die de druk omrekent van de toegepaste naar de gekozen drukgevoeligheid, of None."""
+        straks = self.pen_bureau(self.pen) if self.pen else None
+        if not straks:
+            return None
+        sleutel = 'eraser-pressure-curve' if gum else 'pressure-curve'
+        a, b = (list(x.get_value(sleutel)) for x in (kern.pen_bureaublad(self.pen), straks))
+        return None if a == b else lambda druk: kern.druk_om(druk, a, b)
+
     def proefvlak(self):
-        s, g = self.sectie(T('Probeer hier'), T('De lijn wordt dikker als je harder drukt. Een nieuwe instelling voel je na Toepassen.'))
-        p = Proefvlak(lambda serie: kern.WAYLAND and serie != self.pen and GLib.idle_add(self.kies_pen, serie))
+        s, g = self.sectie(T('Probeer hier'), T(
+            'De lijn wordt dikker als je harder drukt. Je probeert hier de gekozen instelling, ook als die nog niet is '
+            'toegepast.'))
+        p = Proefvlak(lambda serie: kern.WAYLAND and serie != self.pen and GLib.idle_add(self.kies_pen, serie),
+                      self.druk_proef)
         p.connect('button-press-event', lambda *_: setattr(self, 'tekent', True))
         p.connect('button-release-event', lambda *_: setattr(self, 'tekent', False))
         p.connect('destroy', lambda *_: setattr(self, 'tekent', False))

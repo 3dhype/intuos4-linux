@@ -35,7 +35,7 @@ de **Wacom Cintiq Companion** (de eerste, DTH-W1300).
 Download de `.deb` bij [Releases](../../releases) en installeer hem in de map waar hij staat:
 
 ```bash
-sudo apt install ./intuos4-linux_1.7.0_all.deb
+sudo apt install ./intuos4-linux_1.7.1_all.deb
 ```
 
 Log daarna uit en weer in. De instellingen staan in het menu als **Intuos4-instellingen**.

@@ -1,3 +1,9 @@
+intuos4-linux (1.7.1) unstable; urgency=low
+
+  * Het proefvlak gebruikt de gekozen drukgevoeligheid ook voor Toepassen.
+
+ -- 3dhype <noreply@example.invalid>  Sun, 13 Dec 2026 15:30:00 +0100
+
 intuos4-linux (1.7.0) unstable; urgency=low
 
   * Ondersteuning voor de Wacom Cintiq Companion (DTH-W1300) onder X11.

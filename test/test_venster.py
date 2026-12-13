@@ -101,6 +101,18 @@ class Toepassen(unittest.TestCase):
         self.assertEqual(echt(), 'back')
         self.assertFalse(self.w.gewijzigd())
 
+    def test_proefvlak_gebruikt_gekozen_druk_zonder_toepassen(self):
+        k, GLib = self.n.kern, self.n.GLib
+        if not k.pen_schema():
+            self.skipTest('geen peninstellingen op dit bureaublad')
+        self.assertIsNone(self.w.druk_proef(False))
+        self.w.pen_bureau(self.PEN).set_value('pressure-curve', GLib.Variant('ai', k.DRUK[6]))
+        self.assertLess(self.w.druk_proef(False)(.5), .5)
+        self.assertIsNone(self.w.druk_proef(True))          # de gum is niet veranderd
+        self.assertTrue(self.w.gewijzigd())
+        self.w.bewaar()
+        self.assertIsNone(self.w.druk_proef(False))         # nu doet het tablet het zelf
+
     def test_pen_vergeten_wacht_op_toepassen(self):
         k = self.n.kern
         with mock.patch.object(self.w, 'vraag', return_value=True):
