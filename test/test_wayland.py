@@ -106,7 +106,7 @@ class Toetsen(unittest.TestCase):
         self.log = []
         t.uit = SimpleNamespace(write=lambda s, c, v: self.log.append((c, v)), syn=lambda: None)
         t.pen_xy, t.pen_vlak, t.muis_bij = [None, None], None, None
-        t.thuis, t.klok = None, None
+        t.thuis, t.klok, t.pen_bij, t.pen_was = None, None, True, True
         self.addCleanup(lambda: t.klok and w.GLib.source_remove(t.klok))
         t.vast, t.ogen, t.ring, t.pan_aan, t.pen_y, t.app = {}, [], w.Ring(), False, None, 'standaard'
         namen = {'Control_L': e.KEY_LEFTCTRL, 'z': e.KEY_Z, 'space': e.KEY_SPACE}
@@ -143,6 +143,18 @@ class Toetsen(unittest.TestCase):
         self.terug = (960, 600)
         with mock.patch.object(w, 'echte_muis', lambda: True):
             self.test_wiel_gaat_naar_de_pen()
+
+    def test_pen_weg_dan_neemt_de_muis_het_over(self):
+        self.t.pen_vlak = (0, 0, 1, 1), (3840, 1200, 0, 0)
+        b, h = k.TABLET
+        with mock.patch.object(k, 'LINKS', False):
+            for x, y, tool in ((b, 0, None), (0, 0, 0), (b, h, 1)):     # bij het optillen meldt het tablet plek 0, 0
+                for soort, code, waarde in ((e.EV_ABS, e.ABS_X, x), (e.EV_ABS, e.ABS_Y, y),
+                                            (e.EV_KEY, e.BTN_TOOL_PEN, tool), (e.EV_SYN, 0, 0)):
+                    if waarde is not None:
+                        self.t.lees_pen(soort, code, waarde)
+        self.assertEqual([p for s, p in self.log if s == 'muis'], [(3839, 0), self.terug])
+        self.assertEqual(w._pen, (3839, 1199))
 
     def test_muis_in_gebruik_blijft_staan(self):
         w._muis, self.t.thuis = (0, 0), (5, 5)

@@ -11,6 +11,7 @@ import evdev
 from evdev import ecodes as e
 from taal import T
 
+PENSOORTEN = (e.BTN_TOOL_PEN, e.BTN_TOOL_RUBBER, e.BTN_TOOL_BRUSH, e.BTN_TOOL_PENCIL, e.BTN_TOOL_AIRBRUSH)
 MUIS = {'w1': e.BTN_LEFT, 'w2': e.BTN_MIDDLE, 'w3': e.BTN_RIGHT}
 # Cinnamon vertelt een venster pas dat Ctrl, Shift of Alt ingedrukt is als er nog een toets volgt. Voor het wiel en de
 # pen sturen we daarom een lege toets mee, die programma's niet zien.
@@ -226,6 +227,7 @@ class IntuosWayland(kern.Intuos):
         self.ogen, self.ring, self.vast = [], Ring(), {}     # ogen: [(apparaat, GLib-bron)]
         self.pen_y, self.pan_aan, self.gemeld, self.klasse = None, False, False, ''
         self.pen_xy, self.pen_vlak, self.muis_bij = [None, None], None, None
+        self.pen_bij = self.pen_was = False     # de pen is binnen bereik van het tablet
         self.thuis, self.klok = None, None      # waar de muiscursor na het lenen weer heen moet
         alle = [c for c in range(1, 249)] + list(MUIS.values())
         try:
@@ -249,7 +251,9 @@ class IntuosWayland(kern.Intuos):
             app.grab()          # anders reageert het bureaublad ook op de knoppen
             self.open_oog(app, self.lees_pad)
             if pen:
-                self.open_oog(evdev.InputDevice(pen), self.lees_pen)
+                app = evdev.InputDevice(pen)
+                self.pen_bij = self.pen_was = any(c in PENSOORTEN for c in app.active_keys())
+                self.open_oog(app, self.lees_pen)
         except OSError as fout:
             self.sluit()
             if not self.gemeld:
@@ -311,7 +315,12 @@ class IntuosWayland(kern.Intuos):
         global _pen, _bewoog
         if soort == e.EV_ABS and code in (e.ABS_X, e.ABS_Y):
             self.pen_xy[code == e.ABS_Y] = waarde
-        elif soort == e.EV_SYN and self.pen_vlak and None not in self.pen_xy:
+        elif soort == e.EV_KEY and code in PENSOORTEN:
+            self.pen_bij = waarde == 1
+        elif soort == e.EV_SYN and self.pen_bij != self.pen_was:
+            self.pen_was = self.pen_bij
+            self.wissel_cursor()
+        if soort == e.EV_SYN and self.pen_bij and self.pen_vlak and None not in self.pen_xy:
             plek = penplek(*self.pen_xy, *self.pen_vlak)
             if not dichtbij(plek, _pen):
                 _pen, _bewoog = plek, True
@@ -379,21 +388,33 @@ class IntuosWayland(kern.Intuos):
             self.uit.syn()
         return True
 
+    def wissel_cursor(self):
+        """Zonder muis neemt de muiscursor het over als de pen weg is: het bureaublad wist dan de pencursor."""
+        if not self.uit or echte_muis():
+            return
+        if self.pen_bij:
+            plek = rand()
+        else:
+            cursor()
+            plek = _pen
+        if plek and self.verplaats(plek):
+            self.muis_bij, self.thuis = None if self.pen_bij else plek, None
+
     def zet_terug(self):
         """Zet de geleende muiscursor weer weg, anders staan er twee cursors in beeld."""
         if self.pan_aan or any(t in MUIS for combi in self.vast for t in combi.split('+')):
             return True
         cursor()
-        if _pen and self.thuis and self.uit:        # anders gebruikt iemand de muis nu zelf
+        blijf = not self.pen_bij and not echte_muis()       # dan is dit de enige cursor
+        if _pen and self.thuis and self.uit and not blijf:  # anders gebruikt iemand de muis nu zelf
             self.verplaats(self.thuis)
         self.klok = self.thuis = self.muis_bij = None
         return False
 
     def begin_muis(self):
-        """Zonder muis staat de muiscursor anders de hele tijd midden in beeld."""
-        plek = rand()
-        if self.uit and plek and not echte_muis():
-            self.verplaats(plek)
+        """Zonder muis staat de muiscursor anders de hele tijd naast die van de pen in beeld."""
+        if self.pen_bij:
+            self.wissel_cursor()
         return False
 
     def stuur(self, combi):

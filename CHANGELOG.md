@@ -1,5 +1,10 @@
 # Wijzigingen
 
+## 1.8.5 (13 december 2026)
+
+- Wayland: de cursor verdwijnt niet meer als je de pen optilt
+- Wayland: na het optillen van de pen scrolt de ring op de plek waar de pen het laatst was
+
 ## 1.8.4 (13 december 2026)
 
 - Wayland: na het scrollen blijft er geen tweede cursor meer in beeld staan
