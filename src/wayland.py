@@ -16,6 +16,7 @@ MUIS = {'w1': e.BTN_LEFT, 'w2': e.BTN_MIDDLE, 'w3': e.BTN_RIGHT}
 # pen sturen we daarom een lege toets mee, die programma's niet zien.
 HULPTOETSEN = (e.KEY_LEFTCTRL, e.KEY_RIGHTCTRL, e.KEY_LEFTSHIFT, e.KEY_RIGHTSHIFT, e.KEY_LEFTALT, e.KEY_RIGHTALT)
 LEEG = e.KEY_UNKNOWN
+EIGEN = 'intuos4-linux'        # naam van ons nagemaakte toetsenbord met muis
 _bus = None
 
 
@@ -85,6 +86,18 @@ def zet_muis(x, y):
         return False
     _muis = (x, y)
     return True
+
+
+def echte_muis():
+    """Is er een muis of touchpad aangesloten, naast onze eigen nagemaakte?"""
+    return cinnamon("imports.gi.Clutter.get_default_backend().get_default_seat().list_devices()"
+                    ".some(d => [0, 5].includes(d.get_device_type()) && d.get_device_name() != '%s')" % EIGEN) is not False
+
+
+def rand():
+    """Een plek aan de uiterste rechterrand, waar een muiscursor nagenoeg niet te zien is."""
+    b, h, x, y = max((s[3] for s in staat().values()), key=lambda v: v[2] + v[0], default=(0, 0, 0, 0))
+    return (x + b - 1, y + h * 3 // 4) if b else None
 
 
 def penplek(x, y, vlak, scherm):
@@ -213,14 +226,16 @@ class IntuosWayland(kern.Intuos):
         self.ogen, self.ring, self.vast = [], Ring(), {}     # ogen: [(apparaat, GLib-bron)]
         self.pen_y, self.pan_aan, self.gemeld, self.klasse = None, False, False, ''
         self.pen_xy, self.pen_vlak, self.muis_bij = [None, None], None, None
+        self.thuis, self.klok = None, None      # waar de muiscursor na het lenen weer heen moet
         alle = [c for c in range(1, 249)] + list(MUIS.values())
         try:
             self.uit = evdev.UInput({e.EV_KEY: alle, e.EV_REL: [e.REL_X, e.REL_Y, e.REL_WHEEL, e.REL_WHEEL_HI_RES]},
-                                    name='intuos4-linux')
+                                    name=EIGEN)
         except (OSError, evdev.UInputError) as fout:
             self.uit = None
             print(T('geen toegang tot uinput, knoppen kunnen geen toetsen sturen:'), fout, flush=True)
         GLib.timeout_add(700, self.kijk_venster)
+        GLib.timeout_add_seconds(3, self.begin_muis)
 
     # --- apparaat openen en sluiten
     def vind(self):
@@ -344,13 +359,42 @@ class IntuosWayland(kern.Intuos):
         """Wiel en muisklikken gaan naar de muiscursor; die hoort dus eerst bij de pen te staan."""
         cursor()
         plek = _pen
-        if not self.uit or not plek or dichtbij(plek, self.muis_bij) and dichtbij(plek, _muis):
+        if not self.uit or not plek:
             return
-        if zet_muis(*plek):
-            for d in (1, -1):           # pas na een echte beweging kijkt het bureaublad welk venster eronder ligt
-                self.uit.write(e.EV_REL, e.REL_X, d)
-                self.uit.syn()
+        if self.klok:
+            GLib.source_remove(self.klok)
+        self.klok = GLib.timeout_add(500, self.zet_terug)
+        if dichtbij(plek, self.muis_bij) and dichtbij(plek, _muis):
+            return
+        if not self.thuis:
+            self.thuis = _muis if echte_muis() else rand()
+        if self.verplaats(plek):
             self.muis_bij = plek
+
+    def verplaats(self, plek):
+        if not zet_muis(*plek):
+            return False
+        for d in (-1, 1):           # pas na een echte beweging kijkt het bureaublad welk venster eronder ligt
+            self.uit.write(e.EV_REL, e.REL_X, d)
+            self.uit.syn()
+        return True
+
+    def zet_terug(self):
+        """Zet de geleende muiscursor weer weg, anders staan er twee cursors in beeld."""
+        if self.pan_aan or any(t in MUIS for combi in self.vast for t in combi.split('+')):
+            return True
+        cursor()
+        if _pen and self.thuis and self.uit:        # anders gebruikt iemand de muis nu zelf
+            self.verplaats(self.thuis)
+        self.klok = self.thuis = self.muis_bij = None
+        return False
+
+    def begin_muis(self):
+        """Zonder muis staat de muiscursor anders de hele tijd midden in beeld."""
+        plek = rand()
+        if self.uit and plek and not echte_muis():
+            self.verplaats(plek)
+        return False
 
     def stuur(self, combi):
         c = self.codes(combi)
@@ -415,6 +459,9 @@ class IntuosWayland(kern.Intuos):
 
     def opruimen(self):
         self.sluit()
+        if self.klok:
+            GLib.source_remove(self.klok)
+            self.zet_terug()
         if self.uit:
             self.uit.close()
 

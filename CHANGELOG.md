@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 1.8.4 (13 december 2026)
+
+- Wayland: na het scrollen blijft er geen tweede cursor meer in beeld staan
+
 ## 1.8.3 (13 december 2026)
 
 - Wayland: de verhouding van het scherm klopt nu, zodat een cirkel rond blijft, en het radiaalmenu komt precies bij de pen

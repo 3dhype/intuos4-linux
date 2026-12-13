@@ -93,9 +93,12 @@ class Cursor(unittest.TestCase):
 
 
 class Toetsen(unittest.TestCase):
+    terug = (3839, 900)
+
     def setUp(self):
         for wat in (mock.patch.multiple(w, _pen=None, _muis=None, _bewoog=False),
                     mock.patch.object(w, 'muisplek', lambda: (960, 600)),
+                    mock.patch.object(w, 'echte_muis', lambda: False), mock.patch.object(w, 'rand', lambda: (3839, 900)),
                     mock.patch.object(w, 'zet_muis', self.zet)):
             wat.start()
             self.addCleanup(wat.stop)
@@ -103,6 +106,8 @@ class Toetsen(unittest.TestCase):
         self.log = []
         t.uit = SimpleNamespace(write=lambda s, c, v: self.log.append((c, v)), syn=lambda: None)
         t.pen_xy, t.pen_vlak, t.muis_bij = [None, None], None, None
+        t.thuis, t.klok = None, None
+        self.addCleanup(lambda: t.klok and w.GLib.source_remove(t.klok))
         t.vast, t.ogen, t.ring, t.pan_aan, t.pen_y, t.app = {}, [], w.Ring(), False, None, 'standaard'
         namen = {'Control_L': e.KEY_LEFTCTRL, 'z': e.KEY_Z, 'space': e.KEY_SPACE}
         p = mock.patch.object(w, 'toetscode', lambda n: namen.get(n, 0))
@@ -120,8 +125,29 @@ class Toetsen(unittest.TestCase):
             for soort, code, waarde in ((e.EV_ABS, e.ABS_X, 0), (e.EV_ABS, e.ABS_Y, 0), (e.EV_SYN, 0, 0)):
                 self.t.lees_pen(soort, code, waarde)
         self.t.stuur('w4')
-        duw = [(e.REL_X, 1), (e.REL_X, -1)]
-        self.assertEqual(self.log, [('muis', (0, 0))] + duw + [(e.REL_WHEEL, 1), (e.REL_WHEEL_HI_RES, 120)])
+        duw, wiel = [(e.REL_X, -1), (e.REL_X, 1)], [(e.REL_WHEEL, 1), (e.REL_WHEEL_HI_RES, 120)]
+        self.assertEqual(self.log, [('muis', (0, 0))] + duw + wiel)
+        self.log.clear()
+        with mock.patch.object(w, 'muisplek', lambda: (0, 0)):
+            self.t.stuur('w4')                  # de muiscursor staat er al
+            self.assertEqual(self.log, wiel)
+            self.log.clear()
+            self.t.pan_aan = True
+            self.assertTrue(self.t.zet_terug())     # nog bezig, later opnieuw proberen
+            self.t.pan_aan = False
+            w.GLib.source_remove(self.t.klok)
+            self.assertFalse(self.t.zet_terug())
+        self.assertEqual(self.log, [('muis', self.terug)] + duw)
+
+    def test_met_muis_gaat_de_cursor_terug(self):
+        self.terug = (960, 600)
+        with mock.patch.object(w, 'echte_muis', lambda: True):
+            self.test_wiel_gaat_naar_de_pen()
+
+    def test_muis_in_gebruik_blijft_staan(self):
+        w._muis, self.t.thuis = (0, 0), (5, 5)
+        self.assertFalse(self.t.zet_terug())
+        self.assertEqual(self.log, [])
 
     def test_combinatie(self):
         self.t.stuur('Control_L+z')
