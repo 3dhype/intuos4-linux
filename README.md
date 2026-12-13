@@ -2,7 +2,8 @@
 
 **Nederlands** · [English](README.en.md)
 
-Laat de knoppen, de ring en de OLED-schermpjes van de **Wacom Intuos4** op Linux werken zoals op Windows.
+Laat de knoppen, de ring en de OLED-schermpjes van de **Wacom Intuos4** op Linux werken zoals op Windows. Werkt ook op
+de **Wacom Cintiq Companion** (de eerste, DTH-W1300).
 
 ![Knoppen instellen](afbeeldingen/knoppen.png)
 
@@ -25,6 +26,7 @@ Laat de knoppen, de ring en de OLED-schermpjes van de **Wacom Intuos4** op Linux
 ## Wat je nodig hebt
 
 - Een Intuos4 M, L, XL of Wireless met kabel. Alleen getest met de L (PTK-840).
+- Of een Cintiq Companion (DTH-W1300), alleen onder X11. Die heeft acht instelbare knoppen, zonder schermpjes en ring.
 - Debian, Ubuntu of Linux Mint. Alleen getest op Linux Mint 22 met Cinnamon.
 - Onder **X11** werkt alles. Voor **Wayland**: zie hieronder.
 
@@ -33,7 +35,7 @@ Laat de knoppen, de ring en de OLED-schermpjes van de **Wacom Intuos4** op Linux
 Download de `.deb` bij [Releases](../../releases) en installeer hem in de map waar hij staat:
 
 ```bash
-sudo apt install ./intuos4-linux_1.6.0_all.deb
+sudo apt install ./intuos4-linux_1.7.0_all.deb
 ```
 
 Log daarna uit en weer in. De instellingen staan in het menu als **Intuos4-instellingen**.

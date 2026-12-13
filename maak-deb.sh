@@ -1,7 +1,7 @@
 #!/bin/sh
 # Bouwt intuos4-linux_<versie>_all.deb in de map uit/
 set -eu
-VERSIE=1.6.0     # ook bijwerken: pakket/changelog en CHANGELOG.md
+VERSIE=1.7.0     # ook bijwerken: pakket/changelog en CHANGELOG.md
 BEHEERDER='3dhype <noreply@example.invalid>'
 cd "$(dirname "$0")"
 D=$(mktemp -d); trap 'rm -rf "$D"' EXIT
@@ -31,11 +31,12 @@ Installed-Size: $(du -sk "$D/usr" | cut -f1)
 Depends: python3 (>= 3.8), python3-gi, python3-gi-cairo, gir1.2-gtk-3.0, python3-pil, python3-xlib, python3-evdev, xserver-xorg-input-wacom, fonts-dejavu-core, udev
 Section: utils
 Priority: optional
-Description: keys, ring and OLED displays for the Wacom Intuos4
+Description: keys, ring and OLED displays for Wacom Intuos4 and Companion
  Makes the ExpressKeys, touch ring, ring LEDs and OLED key displays of the
  Wacom Intuos4 work on Linux, much like the Windows driver does. Comes
  with a settings window in English and Dutch for keys, ring, radial menu
- and screen mapping, also per application. Not made or endorsed by Wacom.
+ and screen mapping, also per application. Also supports the buttons and
+ pen of the Cintiq Companion (DTH-W1300). Not made or endorsed by Wacom.
 C
 cat > "$D/DEBIAN/postinst" <<'C'
 #!/bin/sh

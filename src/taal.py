@@ -70,6 +70,17 @@ EN = {
     'Peninstellingen gelden voor alle programma\'s.': 'Pen settings apply to all programs.',
     'Toetsen en pannen op de penknoppen werken alleen onder X11.': 'Keys and panning on the pen buttons only work on X11.',
     'Pen': 'Pen', 'Probeer hier': 'Try it here', 'Wissen': 'Clear', 'Druk': 'Pressure',
+    # Cintiq Companion
+    'Inzoomen': 'Zoom in', 'Uitzoomen': 'Zoom out', 'Tweede knop': 'Second button', 'Derde knop': 'Third button',
+    'Cirkel boven': 'Circle up', 'Cirkel rechts': 'Circle right', 'Cirkel onder': 'Circle down',
+    'Cirkel links': 'Circle left', 'Ingebouwd scherm': 'Built-in screen', 'Knop': 'Button',
+    'De Cintiq Companion werkt alleen onder X11.': 'The Cintiq Companion only works on X11.',
+    'De middelste knop van de cirkel is een Windows-toets. Die opent het menu van het bureaublad en is hier niet '
+    'in te stellen.':
+        'The centre button of the circle is a Windows key. It opens the desktop menu and cannot be changed here.',
+    'De pen werkt op het ingebouwde scherm. Sluit je een tweede scherm aan, dan kun je hier kiezen voor welk scherm '
+    'de pen is.':
+        'The pen works on the built-in screen. Connect a second screen to choose here which screen the pen uses.',
     # indeling
     'Druk op de toets of combinatie': 'Press the key or combination',
     'Voor alleen Shift, Ctrl of Alt: druk die in en laat los.': 'For just Shift, Ctrl or Alt: press it and let go.',

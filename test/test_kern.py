@@ -202,5 +202,74 @@ class Pennen(unittest.TestCase):
             self.assertEqual(k.laad(), k.standaard())
 
 
+
+class Companion(unittest.TestCase):
+    """De Cintiq Companion: acht knoppen zonder schermpjes, geen ring, pen op het eigen scherm."""
+    EIGEN = ('LVDS-1', 'Ingebouwd', (1920, 1080, 0, 0))
+    EXTRA = ('HDMI-1', 'Extra', (2560, 1440, 1920, 0))
+
+    def setUp(self):
+        self.x = []
+        for naam, wat in (('CINTIQ', True), ('monitoren', lambda: [self.EIGEN, self.EXTRA]),
+                          ('xset', lambda *a: self.x.append(a))):
+            p = mock.patch.object(k, naam, wat)
+            p.start()
+            self.addCleanup(p.stop)
+        t = self.t = k.Intuos.__new__(k.Intuos)
+        t.cfg, t.app, t.gezet, t.pad, t.voor = k.standaard(), 'standaard', {}, '/bestaat/niet', True
+        t.menu, t.modus, t.precisie = SimpleNamespace(keuzes=None), {}, False
+        t.tijdelijk = t.muis = t.sch_nu = None
+
+    def test_standaard_klopt_met_laad(self):
+        knoppen = k.standaard()['programmas']['standaard']['knoppen']
+        self.assertEqual(len(knoppen), 8)
+        mag = {a[0] for a in k.acties()}
+        self.assertFalse(mag & set(k.NIET_CINTIQ))
+        for _, actie, waarde in knoppen:
+            self.assertIn(actie, mag)
+            for toets in waarde.split('+') if waarde else []:
+                self.assertTrue(k.keysym(toets), toets)
+
+    def test_knoppen_en_pen(self):
+        with mock.patch('builtins.open', side_effect=AssertionError('er zijn geen schermpjes')):
+            self.t.pas_toe()
+        knop = {a[2]: a[3] for a in self.x if a[:2] == ('Pad pad', 'Button')}
+        self.assertEqual(set(knop), {2, 3, 8, 9, 10, 11, 12, 13})
+        self.assertEqual(knop[11], 'key +Control_L +KP_Add')        # cirkel boven
+        self.assertEqual(knop[12], 'key +Control_L +z')             # cirkel links
+        self.assertEqual(knop[2], 'key +' + k.SEIN[0])
+        self.assertIn(('Pen stylus', 'Area', 400, 400, 59152, 33448), self.x)
+        self.assertIn(('Pen stylus', 'MapToOutput', '1920x1080+0+0'), self.x)
+
+    def test_schermwissel_begint_op_het_eigen_scherm(self):
+        self.assertEqual([d for d, _ in k.doelen()], ['LVDS-1', 'HDMI-1'])
+        self.assertEqual(self.t.doel(), 'LVDS-1')
+        self.t.wissel_scherm()
+        self.assertEqual(self.t.doel(), 'HDMI-1')
+        self.assertIn(('Pen stylus', 'MapToOutput', '2560x1440+1920+0'), self.x)
+        self.t.wissel_scherm()
+        self.assertEqual(self.t.doel(), 'LVDS-1')
+
+    def test_tweede_scherm_losgehaald(self):
+        self.t.tijdelijk = 'HDMI-1'
+        with mock.patch.object(k, 'monitoren', lambda: [self.EIGEN]):
+            self.assertEqual(self.t.doel(), 'LVDS-1')
+
+    def test_herkenning(self):
+        lijst = ('Wacom ISDv5 30A Pen stylus      \tid: 10\ttype: STYLUS\n'
+                 'Wacom ISDv5 30A Pad pad         \tid: 11\ttype: PAD\n'
+                 'Wacom ISDv5 30C Finger touch    \tid: 12\ttype: TOUCH\n'
+                 'Wacom ISDv5 30A Pen eraser      \tid: 14\ttype: ERASER\n')
+        with mock.patch.object(k, 'oled_dir', lambda: '/x/0003:056A:030A.0004'), \
+                mock.patch.object(k, 'WAYLAND', False), mock.patch.object(k, 'NAAM', ''), \
+                mock.patch.object(k, 'PENNEN', []), \
+                mock.patch.object(k.subprocess, 'run', return_value=SimpleNamespace(stdout=lijst)):
+            self.assertTrue(k.vind_tablet(True))
+            self.assertEqual(k.NAAM, 'Wacom ISDv5 30A ')
+            self.assertEqual(k.PENNEN, ['Pen stylus', 'Pen eraser'])
+            self.assertFalse(k.LINKS)
+        self.assertEqual(self.x, [])
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -375,7 +375,7 @@ class Proefvlak(Gtk.DrawingArea):
 
 class Instellingen(Gtk.ApplicationWindow):
     def __init__(self, app):
-        super().__init__(application=app, title='Wacom Intuos4', default_width=740)
+        super().__init__(application=app, title='Wacom Cintiq Companion' if kern.CINTIQ else 'Wacom Intuos4', default_width=740)
         self.set_icon_name('input-tablet')
         self.cfg, self.prof, self.wacht = kern.laad(), 'standaard', None
         self.toegepast = json.dumps(self.cfg, sort_keys=True)   # zo werkt het tablet nu
@@ -402,7 +402,8 @@ class Instellingen(Gtk.ApplicationWindow):
             vak = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, propagate_natural_height=True,
                                      max_content_height=760)
             self.paden.append(vak)
-            self.nb.append_page(vak, Gtk.Label(label=naam))
+            if not (kern.CINTIQ and naam == 'Ring'):
+                self.nb.append_page(vak, Gtk.Label(label=naam))
         onder = Gtk.Box(spacing=8, margin=10)
         b = Gtk.Button(label=T('Standaard herstellen…'))
         b.connect('clicked', self.herstel)
@@ -650,6 +651,15 @@ class Instellingen(Gtk.ApplicationWindow):
         lijst = prof['knoppen'] or self.cfg['programmas']['standaard']['knoppen']
         s, g = self.sectie()
         g.set_sensitive(prof['knoppen'] is not None)
+        if kern.CINTIQ:
+            for x, t in enumerate((T('Knop'), T('Actie'))):
+                g.attach(klein(t), x, 0, 1, 1)
+            for i in range(8):
+                self.knoprij(g, i + 1 + (i > 1) + (i > 5), lijst[i], kern.PLEKKEN_CINTIQ[i])
+            for rij in (3, 8):
+                g.attach(Gtk.Separator(margin_top=4, margin_bottom=4), 0, rij, 3, 1)
+            return self.pagina(vink, s, grijs(T('De middelste knop van de cirkel is een Windows-toets. Die opent het '
+                                                'menu van het bureaublad en is hier niet in te stellen.')))
         for x, t in enumerate((T('Schermpje'), T('Tekst'), T('Actie'))):
             g.attach(klein(t), x, 0, 1, 1)
         for i in range(8):
@@ -668,12 +678,13 @@ class Instellingen(Gtk.ApplicationWindow):
         g2.attach(h, 1, 0, 1, 1)
         return self.pagina(vink, s, s2)
 
-    def knoprij(self, g, rij, k):
+    def knoprij(self, g, rij, k, plek=None):
+        """Eén knop. plek: naam van de knop, voor een tablet zonder schermpjes."""
         im = Gtk.Image.new_from_pixbuf(plaatje(k[0], 68, 36))
         tekst = Gtk.Entry(text=k[0], width_chars=14, max_length=24, valign=Gtk.Align.CENTER,
                           tooltip_text=T('Na een streepje of spatie mag de tekst naar de tweede regel'))
         actie = Gtk.ComboBoxText(valign=Gtk.Align.CENTER)
-        for soort, oms, _ in kern.ACTIES:
+        for soort, oms, _ in kern.acties():
             actie.append(soort, oms)
         actie.set_active_id(k[1])
         extra = Gtk.Box(valign=Gtk.Align.CENTER)
@@ -710,7 +721,7 @@ class Instellingen(Gtk.ApplicationWindow):
         tekst.connect('changed', getypt)
         self.acties.add_widget(actie)
         zet_extra()
-        for x, w in enumerate((im, tekst, actie, extra)):
+        for x, w in enumerate((Gtk.Label(label=plek, xalign=0), actie, extra) if plek else (im, tekst, actie, extra)):
             g.attach(w, x, rij, 1, 1)
 
     def p_ring(self):
@@ -799,6 +810,8 @@ class Instellingen(Gtk.ApplicationWindow):
             c.connect('changed', fn)
             return c
 
+        if kern.CINTIQ:
+            return self.pagina(vink, *self.scherm_cintiq(sch, vrij, zet, keuze))
         s1, g1 = self.sectie()
         rij = 0
         if self.prof == 'standaard':
@@ -863,22 +876,7 @@ class Instellingen(Gtk.ApplicationWindow):
         v.set_sensitive(vrij and pen)
         g3.attach(v, 0, 0, 1, 1)
 
-        alle = kern.doelen()
-        s4 = None
-        if len(alle) > 1:
-            s4, g4 = self.sectie(T('Schermwissel'), T('De knop Schermwissel springt langs de schermen die aangevinkt zijn.'), 42)
-            h3 = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-            for d, naam in alle:
-                k = Gtk.CheckButton(label=naam, active=not sch['wissel'] or d in sch['wissel'])
-
-                def vink_om(c, d=d):
-                    nu = set(sch['wissel'] or [n for n, _ in alle])
-                    (nu.add if c.get_active() else nu.discard)(d)
-                    zet('wissel', [n for n, _ in alle if n in nu])
-                k.connect('toggled', vink_om)
-                h3.pack_start(k, False, False, 0)
-            h3.set_sensitive(vrij)
-            g4.attach(h3, 0, 0, 1, 1)
+        s4 = self.schermwissel(sch, vrij, zet) if len(kern.doelen()) > 1 else None
         links_v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
         for w in (s2, s4):
             if w:
@@ -887,6 +885,40 @@ class Instellingen(Gtk.ApplicationWindow):
         naast.pack_start(links_v, False, False, 0)
         naast.pack_start(s3, False, False, 0)
         return self.pagina(vink, s1, naast)
+
+    def schermwissel(self, sch, vrij, zet):
+        alle = kern.doelen()
+        s, g = self.sectie(T('Schermwissel'), T('De knop Schermwissel springt langs de schermen die aangevinkt zijn.'), 42)
+        h3 = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        for d, naam in alle:
+            k = Gtk.CheckButton(label=naam, active=not sch['wissel'] or d in sch['wissel'])
+
+            def vink_om(c, d=d):
+                nu = set(sch['wissel'] or [n for n, _ in alle])
+                (nu.add if c.get_active() else nu.discard)(d)
+                zet('wissel', [n for n, _ in alle if n in nu])
+            k.connect('toggled', vink_om)
+            h3.pack_start(k, False, False, 0)
+        h3.set_sensitive(vrij)
+        g.attach(h3, 0, 0, 1, 1)
+        return s
+
+    def scherm_cintiq(self, sch, vrij, zet, keuze):
+        """De Companion: de pen hoort bij het eigen scherm, of bij een ander scherm dat je aansluit."""
+        alle = kern.doelen()
+        doel = kern.echt_doel(sch['doel'])
+        s, g = self.sectie(T('Pen naar'), None if len(alle) > 1 else T(
+            'De pen werkt op het ingebouwde scherm. Sluit je een tweede scherm aan, dan kun je hier kiezen '
+            'voor welk scherm de pen is.'))
+        b, h, x, y = kern.doelvlak('alles', sch['deel'])
+        db, dh, dx, dy = kern.doelvlak(doel, sch['deel'])
+        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, sensitive=vrij)
+        if len(alle) > 1:
+            v.pack_start(keuze(alle, doel, lambda c: zet('doel', c.get_active_id())), False, False, 0)
+        v.pack_start(Sleepvlak((x, y, b, h), [((m[2], m[3], m[0], m[1]), naam) for _, naam, m in kern.monitoren()],
+                               (dx, dy, db, dh)), False, False, 0)
+        g.attach(v, 0, 0, 1, 1)
+        return [s, self.schermwissel(sch, vrij, zet) if len(alle) > 1 else None]
 
     # --- pen
     def kijk_pen(self):
@@ -989,7 +1021,7 @@ class Instellingen(Gtk.ApplicationWindow):
         for waarde, oms in kern.PEN_GEWOON:
             c.append('gewoon:' + waarde, oms)
         if not kern.WAYLAND:
-            for soort, oms, _ in kern.ACTIES:
+            for soort, oms, _ in kern.acties():
                 if soort in kern.PEN_ACTIES:
                     c.append(soort, oms)
         k = eigen['knoppen'][i]

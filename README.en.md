@@ -3,7 +3,7 @@
 [Nederlands](README.md) · **English**
 
 Makes the ExpressKeys, touch ring and OLED key displays of the **Wacom Intuos4** work on Linux, much like the Windows
-driver does. The program is in Dutch on Dutch systems and in English everywhere else.
+driver does. It also works on the **Wacom Cintiq Companion** (the first one, DTH-W1300). The program is in Dutch on Dutch systems and in English everywhere else.
 
 ![Key settings](afbeeldingen/keys-en.png)
 
@@ -24,6 +24,7 @@ driver does. The program is in Dutch on Dutch systems and in English everywhere 
 ## Requirements
 
 - An Intuos4 M, L, XL, or Wireless over USB. Only tested with the L (PTK-840).
+- Or a Cintiq Companion (DTH-W1300), on X11 only. It has eight configurable buttons, no displays and no ring.
 - Debian, Ubuntu or Linux Mint. Only tested on Linux Mint 22 with Cinnamon.
 - Everything works on **X11**. **Wayland** support targets Cinnamon and is untested in a real session.
 
@@ -32,7 +33,7 @@ driver does. The program is in Dutch on Dutch systems and in English everywhere 
 Download the `.deb` from [Releases](../../releases), then run this in the folder it is in:
 
 ```bash
-sudo apt install ./intuos4-linux_1.6.0_all.deb
+sudo apt install ./intuos4-linux_1.7.0_all.deb
 ```
 
 Log out and back in. The settings are in the menu as **Intuos4 settings**.

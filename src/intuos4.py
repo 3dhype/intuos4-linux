@@ -1,10 +1,12 @@
 #!/usr/bin/python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Wacom Intuos4 op Linux laten werken zoals op Windows.
+"""Wacom Intuos4 en Cintiq Companion op Linux laten werken zoals op Windows.
 
 Knoppen van boven naar beneden (standaard van Wacom): Instellingen, Radiaalmenu,
 Precisie, Schermwissel, Shift, Ctrl, Alt, Pannen. De middelste ringknop wisselt de
 ringfunctie. De OLED-schermpjes tonen wat elke knop doet.
+
+De Cintiq Companion heeft acht knoppen zonder schermpjes en geen ring; de pen werkt daar op het scherm zelf.
 """
 import os
 os.environ['GDK_BACKEND'] = 'x11'
@@ -25,6 +27,11 @@ MODELLEN = {'00B9': (44704, 27940),     # Intuos4 M (PTK-640)
             '00BC': (40640, 25400)}     # Intuos4 Wireless (PTK-540WL), met kabel
 PENNEN = ['Pen stylus', 'Pen eraser', 'Pen cursor']
 WAYLAND = os.environ.get('XDG_SESSION_TYPE') == 'wayland'
+# Cintiq Companion (DTH-W1300): een computer met ingebouwd pentablet, dus altijd hetzelfde tablet
+COMPANION = '/sys/bus/hid/drivers/wacom/0003:056A:030A.*'
+INGEBOUWD = 'LVDS|eDP|DSI'
+CINTIQ = bool(glob.glob(COMPANION))
+VLAK_CINTIQ = [400, 400, 59152, 33448]      # het deel van het tabletvlak dat precies onder het beeld ligt
 TABLET = MODELLEN['00BA']      # wordt bijgewerkt zodra het tablet gevonden is
 # Schermtoewijzing. doel: 'alles', een aansluiting zoals 'DP-0', of 'deel' (zie 'deel', in beeldpunten).
 # vlak: gebruikt deel van het tablet (links, boven, rechts, onder; 0 tot 1). wissel: schermen voor Schermwissel,
@@ -64,6 +71,12 @@ MENU = [[T('Kopiëren'), 'Control_L+c'], [T('Plakken'), 'Control_L+v'], [T('Opni
 KNOPPEN = [[T('Instel-lingen'), 'info', ''], [T('Radiaal-menu'), 'menu', ''], [T('Precisie'), 'precisie', ''],
            [T('Scherm-wissel'), 'scherm', ''], ['Shift', 'toets', 'Shift_L'], ['Ctrl', 'toets', 'Control_L'],
            ['Alt', 'toets', 'Alt_L'], [T('Pannen'), 'pan', '']]
+# Companion: twee losse knoppen, de cirkel (boven, rechts, onder, links) en weer twee losse knoppen
+KNOPPEN_CINTIQ = [KNOPPEN[0], KNOPPEN[1], [T('Inzoomen'), 'toets', 'Control_L+KP_Add'],
+                  [T('Opnieuw'), 'toets', 'Control_L+Shift_L+z'], [T('Uitzoomen'), 'toets', 'Control_L+KP_Subtract'],
+                  [T('Ongedaan maken'), 'toets', 'Control_L+z'], ['Ctrl', 'toets', 'Control_L'], KNOPPEN[7]]
+PLEKKEN_CINTIQ = [T('Bovenste knop'), T('Tweede knop'), T('Cirkel boven'), T('Cirkel rechts'), T('Cirkel onder'),
+                  T('Cirkel links'), T('Derde knop'), T('Onderste knop')]
 # [soort, omschrijving, standaardtekst op het schermpje]
 ACTIES = [['toets', T('Toets(en)…'), ''], ['commando', T('Programma starten…'), T('Start')],
           ['info', T('Knoppenoverzicht tonen'), T('Instel-lingen')], ['menu', T('Radiaalmenu'), T('Radiaal-menu')],
@@ -73,6 +86,7 @@ ACTIES = [['toets', T('Toets(en)…'), ''], ['commando', T('Programma starten…
           ['w2', T('Middelklik'), T('Middel-klik')], ['w3', T('Rechtsklik'), T('Rechts-klik')],
           ['dubbel', T('Dubbelklik'), T('Dubbel-klik')], ['venster', T('Instellingenvenster openen'), 'Wacom'],
           ['niets', T('Niets'), '']]
+NIET_CINTIQ = ('precisie', 'muis', 'ring')      # de pen moet daar onder de punt blijven, en er is geen ring
 NAMEN = {'standaard': T('Alle programma\'s'), 'krita': 'Krita', 'gimp': 'GIMP', 'photopea': 'Photopea',
          'inkscape': 'Inkscape', 'blender': 'Blender'}
 EXTRA = {'VolOmlaag': 0x1008FF11, 'VolOmhoog': 0x1008FF13}     # mediatoetsen
@@ -99,11 +113,17 @@ VENSTER = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'instellingen
 # -----------------------------------------------------------------------------
 
 
+def acties():
+    """De acties die op dit tablet zin hebben."""
+    return [a for a in ACTIES if not (CINTIQ and a[0] in NIET_CINTIQ)]
+
+
 def standaard():
     """De fabrieksinstellingen. knoppen = None betekent: die van alle programma's."""
+    knoppen = KNOPPEN_CINTIQ if CINTIQ else KNOPPEN
     return copy.deepcopy({
         'helderheid': 10, 'linkshandig': None, 'menu': MENU, 'scherm': SCHERM, 'pennen': {},
-        'programmas': {k: {'naam': NAMEN[k], 'zoek': k, 'knoppen': KNOPPEN if k == 'standaard' else None,
+        'programmas': {k: {'naam': NAMEN[k], 'zoek': k, 'knoppen': knoppen if k == 'standaard' else None,
                            'ring': [list(f) for f in r]} for k, r in RING.items()}})
 
 
@@ -159,12 +179,28 @@ def monitoren():
     if len({m[1][2] for m in lijst}) == len(lijst):
         namen = {2: [T('Linker scherm'), T('Rechter scherm')],
                  3: [T('Linker scherm'), T('Middelste scherm'), T('Rechter scherm')]}.get(len(lijst), namen)
+    if CINTIQ:
+        namen = [T('Ingebouwd scherm') if re.match(INGEBOUWD, m[0]) else n for m, n in zip(lijst, namen)]
     return [(m[0], n, m[1]) for m, n in zip(lijst, namen)]
+
+
+def ingebouwd():
+    """Aansluiting van het eigen scherm van de Companion."""
+    m = [x[0] for x in monitoren()]
+    return next((x for x in m if re.match(INGEBOUWD, x)), m[0] if m else 'alles')
+
+
+def echt_doel(doel):
+    """Op de Companion hoort de pen bij het eigen scherm, tenzij een ander aangesloten scherm gekozen is."""
+    return doel if not CINTIQ or doel in [x[0] for x in monitoren()] else ingebouwd()
 
 
 def doelen():
     """De keuzes voor de pen: [(id, naam)]."""
     m = monitoren()
+    if CINTIQ:
+        eigen = ingebouwd()
+        return sorted((x[:2] for x in m), key=lambda x: x[0] != eigen)
     return [('alles', T('Alle schermen'))] + ([x[:2] for x in m] if len(m) > 1 else [])
 
 
@@ -285,6 +321,7 @@ def keysym(naam):
 
 
 X_KNOP = [2, 3, 8, 9, 10, 11, 12, 13]       # X-knop bij OLED 0..7
+X_KNOP_CINTIQ = [2, 3, 11, 10, 13, 12, 8, 9]        # X-knop bij PLEKKEN_CINTIQ
 NAAM, LINKS = '', False         # naam van het tablet in X; knoppen rechts (tablet 180 graden gedraaid)
 
 
@@ -304,16 +341,19 @@ def vind_tablet(linkshandig=None):
     d = oled_dir()
     if not d:
         return None
-    if WAYLAND:
+    if WAYLAND and not CINTIQ:
         TABLET = MODELLEN[usb_nummer(d)]
         LINKS = _wl().linkshandig(usb_nummer(d), linkshandig)
         return d
     r = subprocess.run(['xsetwacom', 'list', 'devices'], capture_output=True, text=True).stdout
-    m = re.search(r'^(.*Intuos4.*? )Pad pad', r, re.M)
+    m = re.search(r'^(.*%s.*?)Pad pad' % ('(?:30A|Companion)' if CINTIQ else 'Intuos4'), r, re.M)
     if not m or NAAM_PEN not in r:
         return None
-    NAAM, TABLET = m[1], MODELLEN[usb_nummer(d)]
+    NAAM = m[1]
     PENNEN[:] = [p for p in ('Pen stylus', 'Pen eraser', 'Pen cursor') if NAAM + p in r]
+    if CINTIQ:
+        return d
+    TABLET = MODELLEN[usb_nummer(d)]
     r = subprocess.run(['xsetwacom', 'get', NAAM + NAAM_PEN, 'Rotate'], capture_output=True, text=True).stdout
     LINKS = r.strip().lower() == 'half' if linkshandig is None else linkshandig
     if linkshandig is not None and (r.strip().lower() == 'half') != linkshandig:
@@ -333,6 +373,9 @@ def xset(apparaat, *args):
 
 
 def oled_dir():
+    """De map van de schermpjes, of op de Companion die van het tablet zelf."""
+    if CINTIQ:
+        return next(iter(glob.glob(COMPANION)), None)
     for nr in MODELLEN:
         d = glob.glob('/sys/bus/hid/drivers/wacom/0003:056A:%s.*/wacom_led' % nr)
         if d:
@@ -378,7 +421,7 @@ def toetsnaam(combi):
     """'Control_L+Shift_L+z' wordt 'Ctrl + Shift + Z'."""
     mooi = {'Control_L': 'Ctrl', 'Shift_L': 'Shift', 'Alt_L': 'Alt', 'Super_L': 'Super', 'Next': 'Page Down',
             'Prior': 'Page Up', 'bracketleft': '[', 'bracketright': ']', 'space': T('Spatie'), 'plus': '+', 'minus': '-',
-            'Return': 'Enter', 'w4': T('wiel omhoog'), 'w5': T('wiel omlaag'),
+            'KP_Add': 'Num +', 'KP_Subtract': 'Num −', 'Return': 'Enter', 'w4': T('wiel omhoog'), 'w5': T('wiel omlaag'),
             'VolOmhoog': T('harder'), 'VolOmlaag': T('zachter')}
     return ' + '.join(mooi.get(t, t.upper() if len(t) == 1 else t.replace('XF86', '')) for t in combi.split('+') if t)
 
@@ -540,9 +583,10 @@ class Intuos:
         return vind_tablet(self.cfg['linkshandig'])
 
     def begin(self):
-        xset('Pad pad', 'Button', 1, 'key XF86Launch9')
-        xset('Pad pad', 'AbsWheelUp', 'key XF86Launch4')
-        xset('Pad pad', 'AbsWheelDown', 'key XF86LaunchB')
+        if not CINTIQ:
+            xset('Pad pad', 'Button', 1, 'key XF86Launch9')
+            xset('Pad pad', 'AbsWheelUp', 'key XF86Launch4')
+            xset('Pad pad', 'AbsWheelDown', 'key XF86LaunchB')
         xset('Pen stylus', 'Button', 1, 'button +1')
         self.pen_id = pen_apparaat(self.d, NAAM + 'Pen stylus')
         if self.pen_id is not None:
@@ -593,7 +637,7 @@ class Intuos:
         return (self.cfg['pennen'].get(self.pen_nu or '', {}).get('knoppen') or [None, None])[i]
 
     def knop_instellen(self, oled, actie):
-        xset('Pad pad', 'Button', X_KNOP[oled], actie)
+        xset('Pad pad', 'Button', (X_KNOP_CINTIQ if CINTIQ else X_KNOP)[oled], actie)
 
     def pan(self, neer):
         xset('Pen stylus', 'Button', 1, PAN.get(self.app, 'pan') if neer else 'button +1')
@@ -666,9 +710,8 @@ class Intuos:
         if p != self.pad and self.voor:
             if p is None:
                 self.pad = None
-            elif (os.access(p + '/button7_rawimg', os.W_OK)
-                  and os.access(p + '/status_led0_select', os.W_OK)
-                  and self.vind()):
+            elif (CINTIQ or os.access(p + '/button7_rawimg', os.W_OK)
+                  and os.access(p + '/status_led0_select', os.W_OK)) and self.vind():
                 self.pad = p
                 self.alles()
         return True
@@ -704,9 +747,11 @@ class Intuos:
             if self.gezet.get(('knop', plek)) != x:
                 self.gezet['knop', plek] = x
                 self.knop_instellen(oled, x)
-            if self.gezet.get(('tekst', plek)) != tekst:
+            if not CINTIQ and self.gezet.get(('tekst', plek)) != tekst:
                 self.gezet['tekst', plek] = tekst
                 self.schrijf('button%d_rawimg' % oled, oled_beeld(tekst))
+        if CINTIQ:
+            return
         if self.gezet.get('licht') != self.cfg['helderheid']:
             self.gezet['licht'] = self.cfg['helderheid']
             self.schrijf('buttons_luminance', b'%d' % self.cfg['helderheid'])
@@ -761,17 +806,19 @@ class Intuos:
         return self.profiel().get('scherm') or self.cfg['scherm']
 
     def doel(self):
-        return self.tijdelijk or self.scherm()['doel']
+        return echt_doel(self.tijdelijk or self.scherm()['doel'])
 
     def map(self, punt=None, dwing=False):
         """Verbindt het tablet met het gekozen schermvlak."""
         sch = self.scherm()
-        muis = sch['modus'] == 'muis' if self.muis is None else self.muis
+        muis = not CINTIQ and (sch['modus'] == 'muis' if self.muis is None else self.muis)
         w, h, x, y = doelvlak('alles' if muis else self.doel(), sch['deel'])
         l, t, r, o = tabletvlak(sch['vlak'], w, h, sch['verhouding'] and not muis)
         if LINKS:
             l, t, r, o = 1 - r, 1 - o, 1 - l, 1 - t
         vlak = [round(l * TABLET[0]), round(t * TABLET[1]), round(r * TABLET[0]), round(o * TABLET[1])]
+        if CINTIQ:
+            vlak, punt = VLAK_CINTIQ, None
         if punt and not muis:   # halve snelheid, met de cursor op zijn plek
             w, h, x, y = w // 2, h // 2, (x + punt[0]) // 2, (y + punt[1]) // 2
         nieuw = (vlak, w, h, x, y, muis)
@@ -913,8 +960,12 @@ class Intuos:
             else:
                 regels = ['%d.  %s' % (i + 1, GLib.markup_escape_text(omschrijving(k))) for i, k in enumerate(self.knoppen())]
                 r = ['%s %s' % ('●' if i == m else '○', GLib.markup_escape_text(T(f[0]))) for i, f in enumerate(ring) if f]
-                self.melding.toon('<big><b>%s</b> %s\n%s\n\n<b>Ring</b>\n%s\n\n<b>Pen</b>\n%s</big>'
-                                  % (T('Knoppen'), T('(boven naar beneden)'), '\n'.join(regels), '\n'.join(r),
+                if CINTIQ:
+                    regels = ['%s:  %s' % (p, GLib.markup_escape_text(omschrijving(k)))
+                              for p, k in zip(PLEKKEN_CINTIQ, self.knoppen())]
+                uitleg = '' if CINTIQ else '<b>Ring</b>\n%s\n\n' % '\n'.join(r)
+                self.melding.toon('<big><b>%s</b> %s\n%s\n\n%s<b>Pen</b>\n%s</big>'
+                                  % (T('Knoppen'), T('(boven naar beneden)'), '\n'.join(regels), uitleg,
                                      self.pen_naam()), 8)
 
     def doe_precisie(self, neer):
@@ -939,6 +990,8 @@ def main():
         fcntl.flock(slot, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError:
         sys.exit(T('intuos4 draait al'))
+    if WAYLAND and CINTIQ:
+        sys.exit(T('De Cintiq Companion werkt alleen onder X11.'))
     t = _wl().IntuosWayland() if WAYLAND else Intuos()
 
     def stop():
