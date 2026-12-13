@@ -1,3 +1,9 @@
+intuos4-linux (1.8.2) unstable; urgency=low
+
+  * Wayland: menu, wiel en hulptoetsen werken op de plek van de pen.
+
+ -- 3dhype <noreply@example.invalid>  Sun, 13 Dec 2026 21:00:00 +0100
+
 intuos4-linux (1.8.1) unstable; urgency=low
 
   * Heet in het menu nu Wacom-instellingen.

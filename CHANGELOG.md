@@ -1,5 +1,11 @@
 # Wijzigingen
 
+## 1.8.2 (13 december 2026)
+
+- Wayland: het radiaalmenu en de meldingen verschijnen bij de pen, niet meer bij de stilstaande muiscursor
+- Wayland: scrollen, zoomen en pannen werken op de plek van de pen
+- Wayland: Ctrl, Shift en Alt gelden meteen, ook samen met de pen of het wiel
+
 ## 1.8.1 (13 december 2026)
 
 - Het programma heet in het menu nu Wacom-instellingen, zodat de naam ook bij de Cintiq Companion past

@@ -12,6 +12,10 @@ from evdev import ecodes as e
 from taal import T
 
 MUIS = {'w1': e.BTN_LEFT, 'w2': e.BTN_MIDDLE, 'w3': e.BTN_RIGHT}
+# Cinnamon vertelt een venster pas dat Ctrl, Shift of Alt ingedrukt is als er nog een toets volgt. Voor het wiel en de
+# pen sturen we daarom een lege toets mee, die programma's niet zien.
+HULPTOETSEN = (e.KEY_LEFTCTRL, e.KEY_RIGHTCTRL, e.KEY_LEFTSHIFT, e.KEY_RIGHTSHIFT, e.KEY_LEFTALT, e.KEY_RIGHTALT)
+LEEG = e.KEY_UNKNOWN
 _bus = None
 
 
@@ -26,7 +30,8 @@ def roep(dienst, pad, iface, naam, arg=None, wacht=800):
 
 
 CINNAMON = ('org.Cinnamon', '/org/Cinnamon', 'org.Cinnamon', 'Eval')
-SCRIPT_ACTIEF = "let w = global.display.focus_window; w ? w.get_wm_class() || '' : ''"
+SCRIPT_ACTIEF = ("let w = global.display.focus_window; "
+                 "[w ? w.get_wm_class() || '' : '', global.get_pointer().slice(0, 2)]")
 
 
 def lees_eval(r):
@@ -41,9 +46,55 @@ def cinnamon(script):
     return lees_eval(roep(*CINNAMON, GLib.Variant('(s)', (script,))))
 
 
-def cursor():
+# Onder Wayland hebben de muis en de pen elk een eigen cursor. Pop-ups horen bij de cursor die het laatst bewoog.
+_pen = None             # plek van de pen op het scherm, of None als de muis daarna nog bewoog
+_muis = None            # laatst bekende plek van de muiscursor
+_bewoog = False         # de pen bewoog sinds de laatste keer kijken
+
+
+def dichtbij(p, q):
+    return bool(p and q) and abs(p[0] - q[0]) <= 3 and abs(p[1] - q[1]) <= 3
+
+
+def volg_muis(m):
+    """Verwerkt de plek van de muiscursor: wie bewoog het laatst, de muis of de pen?"""
+    global _pen, _muis, _bewoog
+    if m and not dichtbij(m, _muis):
+        if _muis and not _bewoog:
+            _pen = None
+        _muis = m
+    _bewoog = False
+
+
+def muisplek():
     p = cinnamon('global.get_pointer().slice(0, 2)')
     return (p[0], p[1]) if p else None
+
+
+def cursor():
+    m = muisplek()
+    volg_muis(m)
+    return _pen or m
+
+
+def zet_muis(x, y):
+    """Zet de muiscursor op een plek. Geeft False als het bureaublad dat niet kan."""
+    global _muis
+    r = roep(*CINNAMON, GLib.Variant('(s)', ('global.set_pointer(%d, %d)' % (x, y),)))
+    if not (r and r[0]):
+        return False
+    _muis = (x, y)
+    return True
+
+
+def penplek(x, y, vlak, scherm):
+    """Van tabletcoördinaat naar schermplek: vlak is het tabletdeel (0 tot 1), scherm is (b, h, x, y)."""
+    if kern.LINKS:
+        x, y = kern.TABLET[0] - x, kern.TABLET[1] - y
+    (l, t, r, o), (b, h, sx, sy) = vlak, scherm
+    fx = min(1, max(0, (x / kern.TABLET[0] - l) / (r - l)))
+    fy = min(1, max(0, (y / kern.TABLET[1] - t) / (o - t)))
+    return round(sx + fx * (b - 1)), round(sy + fy * (h - 1))
 
 
 def vensters():
@@ -149,6 +200,7 @@ class IntuosWayland(kern.Intuos):
     def open_invoer(self):
         self.ogen, self.ring, self.vast = [], Ring(), {}     # ogen: [(apparaat, GLib-bron)]
         self.pen_y, self.pan_aan, self.gemeld, self.klasse = None, False, False, ''
+        self.pen_xy, self.pen_vlak, self.muis_bij = [None, None], None, None
         alle = [c for c in range(1, 249)] + list(MUIS.values())
         try:
             self.uit = evdev.UInput({e.EV_KEY: alle, e.EV_REL: [e.REL_X, e.REL_Y, e.REL_WHEEL, e.REL_WHEEL_HI_RES]},
@@ -228,7 +280,14 @@ class IntuosWayland(kern.Intuos):
                 self.sein('rechts' if d > 0 else 'links', True)
 
     def lees_pen(self, soort, code, waarde):
-        """Pannen buiten tekenprogramma's: de pen omhoog of omlaag bewegen scrollt."""
+        """Onthoudt waar de pen is. Pannen buiten tekenprogramma's: de pen omhoog of omlaag bewegen scrollt."""
+        global _pen, _bewoog
+        if soort == e.EV_ABS and code in (e.ABS_X, e.ABS_Y):
+            self.pen_xy[code == e.ABS_Y] = waarde
+        elif soort == e.EV_SYN and self.pen_vlak and None not in self.pen_xy:
+            plek = penplek(*self.pen_xy, *self.pen_vlak)
+            if not dichtbij(plek, _pen):
+                _pen, _bewoog = plek, True
         if soort != e.EV_ABS or code != e.ABS_Y or not self.pan_aan:
             return
         if self.pen_y is None:
@@ -255,7 +314,7 @@ class IntuosWayland(kern.Intuos):
     def druk(self, codes, neer):
         if not self.uit:
             return
-        for c in codes:
+        for i, c in enumerate(codes):
             if c in ('w4', 'w5'):
                 if neer:
                     r = 1 if c == 'w4' else -1
@@ -264,15 +323,35 @@ class IntuosWayland(kern.Intuos):
             else:
                 self.uit.write(e.EV_KEY, c, neer)
             self.uit.syn()
+            if neer and c in HULPTOETSEN and (codes[i + 1:] or ['w4'])[0] in (*MUIS.values(), 'w4', 'w5'):
+                for op_neer in (1, 0):
+                    self.uit.write(e.EV_KEY, LEEG, op_neer)
+                    self.uit.syn()
+
+    def muis_naar_pen(self):
+        """Wiel en muisklikken gaan naar de muiscursor; die hoort dus eerst bij de pen te staan."""
+        cursor()
+        plek = _pen
+        if not self.uit or not plek or dichtbij(plek, self.muis_bij) and dichtbij(plek, _muis):
+            return
+        if zet_muis(*plek):
+            for d in (1, -1):           # pas na een echte beweging kijkt het bureaublad welk venster eronder ligt
+                self.uit.write(e.EV_REL, e.REL_X, d)
+                self.uit.syn()
+            self.muis_bij = plek
 
     def stuur(self, combi):
         c = self.codes(combi)
+        if not self.pan_aan and any(t in MUIS or t in ('w4', 'w5') for t in combi.split('+')):
+            self.muis_naar_pen()
         self.druk(c, 1)
         self.druk(c[::-1], 0)
 
     def houd(self, combi, neer):
         if neer and combi and combi not in self.vast:
             self.vast[combi] = self.codes(combi)
+            if any(t in MUIS for t in combi.split('+')):
+                self.muis_naar_pen()
             self.druk(self.vast[combi], 1)
         elif not neer and combi in self.vast:
             self.druk(self.vast.pop(combi)[::-1], 0)
@@ -286,6 +365,7 @@ class IntuosWayland(kern.Intuos):
         elif combi and self.app != 'standaard':
             self.houd(combi, True)
         else:
+            self.muis_naar_pen()
             self.pan_aan, self.pen_y = True, None
 
     # --- de rest
@@ -306,6 +386,7 @@ class IntuosWayland(kern.Intuos):
         doel = 'alles' if self.doel() == 'deel' else self.doel()
         w, h, *_ = kern.doelvlak(doel, sch['deel'])
         l, t, r, o = kern.tabletvlak(sch['vlak'], w, h, sch['verhouding'])
+        self.pen_vlak = None if muis else ((l, t, r, o), kern.doelvlak(doel, sch['deel']))
         s = staat().get(doel)
         for sleutel, waarde in (('mapping', GLib.Variant('s', 'relative' if muis else 'absolute')),
                                 ('keep-aspect', GLib.Variant('b', False)),
@@ -340,8 +421,11 @@ class IntuosWayland(kern.Intuos):
             k = lees_eval(bus.call_finish(res).unpack())
         except GLib.Error:
             return
-        if k is not None and k.lower() != self.klasse:
-            self.klasse = k.lower()
+        if not k:
+            return
+        volg_muis(tuple(k[1]))
+        if k[0].lower() != self.klasse:
+            self.klasse = k[0].lower()
             self.venster_gewisseld()
 
     def actief_programma(self):

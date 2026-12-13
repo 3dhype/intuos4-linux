@@ -49,16 +49,73 @@ class Scherm(unittest.TestCase):
             self.assertIsNone(w.lees_eval(fout))
 
 
+class Cursor(unittest.TestCase):
+    """De muis en de pen hebben elk een eigen cursor; de laatst bewogen cursor telt."""
+    def setUp(self):
+        self.muis = (960, 600)
+        for wat in (mock.patch.multiple(w, _pen=None, _muis=None, _bewoog=False),
+                    mock.patch.object(w, 'muisplek', lambda: self.muis)):
+            wat.start()
+            self.addCleanup(wat.stop)
+
+    def pen(self, plek):
+        w._pen, w._bewoog = plek, True
+
+    def test_zonder_pen_telt_de_muis(self):
+        self.assertEqual(w.cursor(), (960, 600))
+
+    def test_pen_en_daarna_de_muis(self):
+        w.cursor()
+        self.pen((3000, 100))
+        self.assertEqual(w.cursor(), (3000, 100))
+        self.assertEqual(w.cursor(), (3000, 100))
+        self.muis = (10, 10)
+        self.assertEqual(w.cursor(), (10, 10))
+        self.pen((3000, 200))
+        self.assertEqual(w.cursor(), (3000, 200))
+
+    def test_penplek(self):
+        b, h = k.TABLET
+        vlak, scherm = (0, 0, 1, .5), (3840, 1200, 0, 0)
+        with mock.patch.object(k, 'LINKS', False):
+            self.assertEqual(w.penplek(0, 0, vlak, scherm), (0, 0))
+            self.assertEqual(w.penplek(b, h // 2, vlak, scherm), (3839, 1199))
+            self.assertEqual(w.penplek(b, h, vlak, scherm), (3839, 1199))
+        with mock.patch.object(k, 'LINKS', True):
+            self.assertEqual(w.penplek(b, h, vlak, scherm), (0, 0))
+            self.assertEqual(w.penplek(0, h // 2, vlak, (1920, 1200, 1920, 0)), (3839, 1199))
+
+
 class Toetsen(unittest.TestCase):
     def setUp(self):
+        for wat in (mock.patch.multiple(w, _pen=None, _muis=None, _bewoog=False),
+                    mock.patch.object(w, 'muisplek', lambda: (960, 600)),
+                    mock.patch.object(w, 'zet_muis', self.zet)):
+            wat.start()
+            self.addCleanup(wat.stop)
         t = self.t = w.IntuosWayland.__new__(w.IntuosWayland)
         self.log = []
         t.uit = SimpleNamespace(write=lambda s, c, v: self.log.append((c, v)), syn=lambda: None)
+        t.pen_xy, t.pen_vlak, t.muis_bij = [None, None], None, None
         t.vast, t.ogen, t.ring, t.pan_aan, t.pen_y, t.app = {}, [], w.Ring(), False, None, 'standaard'
         namen = {'Control_L': e.KEY_LEFTCTRL, 'z': e.KEY_Z, 'space': e.KEY_SPACE}
         p = mock.patch.object(w, 'toetscode', lambda n: namen.get(n, 0))
         p.start()
         self.addCleanup(p.stop)
+
+    def zet(self, *plek):
+        self.log.append(('muis', plek))
+        w._muis = plek
+        return True
+
+    def test_wiel_gaat_naar_de_pen(self):
+        self.t.pen_vlak = (0, 0, 1, 1), (3840, 1200, 0, 0)
+        with mock.patch.object(k, 'LINKS', False):
+            for soort, code, waarde in ((e.EV_ABS, e.ABS_X, 0), (e.EV_ABS, e.ABS_Y, 0), (e.EV_SYN, 0, 0)):
+                self.t.lees_pen(soort, code, waarde)
+        self.t.stuur('w4')
+        duw = [(e.REL_X, 1), (e.REL_X, -1)]
+        self.assertEqual(self.log, [('muis', (0, 0))] + duw + [(e.REL_WHEEL, 1), (e.REL_WHEEL_HI_RES, 120)])
 
     def test_combinatie(self):
         self.t.stuur('Control_L+z')
@@ -66,7 +123,8 @@ class Toetsen(unittest.TestCase):
 
     def test_zoomen_houdt_ctrl_vast_tijdens_het_wiel(self):
         self.t.stuur('Control_L+w4')
-        self.assertEqual(self.log, [(e.KEY_LEFTCTRL, 1), (e.REL_WHEEL, 1), (e.REL_WHEEL_HI_RES, 120), (e.KEY_LEFTCTRL, 0)])
+        self.assertEqual(self.log, [(e.KEY_LEFTCTRL, 1), (w.LEEG, 1), (w.LEEG, 0), (e.REL_WHEEL, 1),
+                                    (e.REL_WHEEL_HI_RES, 120), (e.KEY_LEFTCTRL, 0)])
 
     def test_onbekende_toets_stuurt_niets(self):
         with mock.patch('builtins.print'):
@@ -76,9 +134,9 @@ class Toetsen(unittest.TestCase):
     def test_vasthouden_blijft_niet_hangen(self):
         self.t.houd('Control_L', True)
         self.t.sluit()
-        self.assertEqual(self.log, [(e.KEY_LEFTCTRL, 1), (e.KEY_LEFTCTRL, 0)])
+        self.assertEqual(self.log, [(e.KEY_LEFTCTRL, 1), (w.LEEG, 1), (w.LEEG, 0), (e.KEY_LEFTCTRL, 0)])
         self.t.houd('Control_L', False)
-        self.assertEqual(len(self.log), 2)
+        self.assertEqual(len(self.log), 4)
 
     def test_pannen_in_tekenprogramma(self):
         self.t.app = 'krita'
