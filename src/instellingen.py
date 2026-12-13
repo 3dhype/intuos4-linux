@@ -378,6 +378,8 @@ class Instellingen(Gtk.ApplicationWindow):
         super().__init__(application=app, title='Wacom Intuos4', default_width=740)
         self.set_icon_name('input-tablet')
         self.cfg, self.prof, self.wacht = kern.laad(), 'standaard', None
+        self.toegepast = json.dumps(self.cfg, sort_keys=True)   # zo werkt het tablet nu
+        self.bureaus, self.vergeten = {}, set()     # peninstellingen van het bureaublad; pennen die weg mogen
         self.pen, self.pen_x = None, None       # gekozen pen; X-verbinding om te zien welke pen er is
         kern.vind_tablet(self.cfg['linkshandig'])
         # vaste breedtes, zodat dezelfde soort kolom op elk tabblad even breed is
@@ -405,7 +407,13 @@ class Instellingen(Gtk.ApplicationWindow):
         b = Gtk.Button(label=T('Standaard herstellen…'))
         b.connect('clicked', self.herstel)
         onder.pack_start(b, False, False, 0)
-        onder.pack_start(Gtk.Label(label=T('Wijzigingen werken meteen')), False, False, 8)
+        self.stand = Gtk.Label()
+        self.stand.get_style_context().add_class('dim-label')
+        onder.pack_start(self.stand, False, False, 8)
+        self.toepas = Gtk.Button(label=T('Toepassen'), sensitive=False)
+        self.toepas.get_style_context().add_class('suggested-action')
+        self.toepas.connect('clicked', lambda _: self.bewaar())
+        onder.pack_end(self.toepas, False, False, 0)
         b = Gtk.Button(label=T('Sluiten'))
         b.connect('clicked', lambda _: self.close())
         onder.pack_end(b, False, False, 0)
@@ -413,27 +421,81 @@ class Instellingen(Gtk.ApplicationWindow):
         for w, vul in ((hb, False), (self.nb, True), (onder, False)):
             v.pack_start(w, vul, vul, 0)
         self.add(v)
-        self.connect('delete-event', lambda *_: self.bewaar() and False)
+        self.connect('delete-event', lambda *_: not self.mag_dicht())
         self.vul_profielen()
         self.show_all()
         if not kern.WAYLAND:
             GLib.timeout_add(300, self.kijk_pen)
 
-    # --- opslaan
+    # --- toepassen
     def straks(self):
-        if self.wacht:
-            GLib.source_remove(self.wacht)
-        self.wacht = GLib.timeout_add(400, self.bewaar)
+        """Iets is veranderd: kijk zo of er iets toe te passen is."""
+        if not self.wacht:
+            self.wacht = GLib.timeout_add(50, self.kijk_stand)
+
+    def kijk_stand(self):
+        self.wacht = None
+        anders = self.gewijzigd()
+        self.toepas.set_sensitive(anders)
+        self.stand.set_text(T('Nog niet toegepast') if anders else '')
+        return False
+
+    def gewijzigd(self):
+        if self.vergeten or json.dumps(self.cfg, sort_keys=True) != self.toegepast:
+            return True
+        for serie, b in self.bureaus.items():
+            nu = kern.pen_bureaublad(serie)
+            if any(b.get_value(k) != nu.get_value(k) for k in b.props.settings_schema.list_keys()):
+                return True
+        return False
 
     def bewaar(self):
-        if self.wacht:
-            GLib.source_remove(self.wacht)
-            self.wacht = None
-            tmp = kern.CONFIG + '.nieuw'
-            with open(tmp, 'w') as f:
-                json.dump(self.cfg, f, indent=1, ensure_ascii=False)
-            os.replace(tmp, kern.CONFIG)
-        return False
+        """Past alle wijzigingen toe; het achtergrondprogramma ziet het nieuwe bestand vanzelf."""
+        tmp = kern.CONFIG + '.nieuw'
+        with open(tmp, 'w') as f:
+            json.dump(self.cfg, f, indent=1, ensure_ascii=False)
+        os.replace(tmp, kern.CONFIG)
+        self.toegepast = json.dumps(self.cfg, sort_keys=True)
+        for b in self.bureaus.values():
+            b.apply()
+        Gio.Settings.sync()
+        if self.vergeten:
+            log = kern.pen_log()
+            for serie in self.vergeten:
+                log['pennen'].pop(serie, None)
+                if log.get('laatst') == serie:
+                    log.pop('laatst')
+            with open(kern.PENLOG, 'w') as f:
+                json.dump(log, f)
+            self.vergeten.clear()
+        self.kijk_stand()
+
+    def mag_dicht(self):
+        """Vraagt bij openstaande wijzigingen wat ermee moet. Geeft True als het venster dicht mag."""
+        if not self.gewijzigd():
+            return True
+        m = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.QUESTION,
+                              text=T('Wijzigingen toepassen?'),
+                              secondary_text=T('Je hebt instellingen veranderd die nog niet zijn toegepast.'))
+        m.add_buttons(T('Niet toepassen'), Gtk.ResponseType.NO, T('Annuleren'), Gtk.ResponseType.CANCEL,
+                      T('Toepassen'), Gtk.ResponseType.YES)
+        m.set_default_response(Gtk.ResponseType.YES)
+        m.get_widget_for_response(Gtk.ResponseType.YES).get_style_context().add_class('suggested-action')
+        keus = m.run()
+        m.destroy()
+        if keus == Gtk.ResponseType.YES:
+            self.bewaar()
+        return keus in (Gtk.ResponseType.YES, Gtk.ResponseType.NO)
+
+    def pen_bureau(self, serie):
+        """De bureaubladinstellingen van een pen; wijzigingen wachten tot Toepassen."""
+        if serie not in self.bureaus:
+            b = kern.pen_bureaublad(serie)
+            if not b:
+                return None
+            b.delay()
+            self.bureaus[serie] = b
+        return self.bureaus[serie]
 
     # --- programma's
     def vul_profielen(self):
@@ -503,7 +565,7 @@ class Instellingen(Gtk.ApplicationWindow):
 
     def herstel(self, _):
         if self.vraag(T('Alle Wacom-instellingen terugzetten naar de standaard?'), T('Terugzetten'),
-                      T('Je eigen knoppen, ringfuncties, programma\'s, schermkeuze en pennamen gaan verloren.')):
+                      T('Je eigen knoppen, ringfuncties, programma\'s, schermkeuze en pennamen gaan verloren zodra je op Toepassen drukt.')):
             self.cfg, self.prof = kern.standaard(), 'standaard'
             self.straks()
             self.vul_profielen()
@@ -850,13 +912,16 @@ class Instellingen(Gtk.ApplicationWindow):
         if serie == self.pen and serie is not None:
             return False
         self.pen = serie
+        if serie in self.vergeten:          # hij is er weer: toch niet vergeten
+            self.vergeten.discard(serie)
+            self.straks()
         return self.vul_vak(2)
 
     def p_pen(self):
-        lijst = kern.pennen(self.cfg)
+        lijst = [p for p in kern.pennen(self.cfg) if p[0] not in self.vergeten]
         if self.pen is None and not kern.WAYLAND:
             stand = self.lees_pen(True)
-            self.pen = stand[0] if stand else None
+            self.pen = stand[0] if stand and stand[0] not in self.vergeten else None
         if self.pen is None and lijst:
             self.pen = lijst[0][0]
         uitleg = T('Houd een pen bij het tablet om hem te kiezen.') if not kern.WAYLAND else \
@@ -878,7 +943,7 @@ class Instellingen(Gtk.ApplicationWindow):
         weg.connect('clicked', self.vergeet_pen)
 
         eigen = self.cfg['pennen'].get(self.pen) or {'naam': '', 'knoppen': [None, None]}
-        bureau = kern.pen_bureaublad(self.pen)
+        bureau = self.pen_bureau(self.pen)
 
         def bewaar_eigen():
             if eigen['naam'] or any(eigen['knoppen']):
@@ -904,8 +969,8 @@ class Instellingen(Gtk.ApplicationWindow):
                 s.add_mark(i, Gtk.PositionType.BOTTOM, None)
             s.set_value(kern.druk_stand(list(bureau.get_value(sleutel))) if bureau else 3)
             s.set_sensitive(bool(bureau))
-            s.connect('value-changed', lambda s: bureau.set_value(
-                sleutel, GLib.Variant('ai', kern.DRUK[round(s.get_value())])))
+            s.connect('value-changed', lambda s: (bureau.set_value(
+                sleutel, GLib.Variant('ai', kern.DRUK[round(s.get_value())])), self.straks()))
             h = Gtk.Box(spacing=10)
             for w in (Gtk.Label(label=T('Zacht')), s, Gtk.Label(label=T('Stevig'))):
                 h.pack_start(w, False, False, 0)
@@ -965,27 +1030,21 @@ class Instellingen(Gtk.ApplicationWindow):
 
     def vergeet_pen(self, _):
         if not self.vraag(T('%s vergeten?') % kern.pen_naam(self.cfg, self.pen), T('Vergeten'),
-                          T('De instellingen van deze pen gaan verloren. Houd je hem later weer bij het tablet, '
+                          T('De instellingen van deze pen gaan verloren zodra je op Toepassen drukt. Houd je hem later weer bij het tablet, '
                             'dan komt hij terug in de lijst.')):
             return
-        bureau = kern.pen_bureaublad(self.pen)
+        bureau = self.pen_bureau(self.pen)
         if bureau:
             for sleutel in bureau.props.settings_schema.list_keys():
                 bureau.reset(sleutel)
-            Gio.Settings.sync()
         self.cfg['pennen'].pop(self.pen, None)
-        log = kern.pen_log()
-        log['pennen'].pop(self.pen, None)
-        if log.get('laatst') == self.pen:
-            log.pop('laatst')
-        with open(kern.PENLOG, 'w') as f:
-            json.dump(log, f)
+        self.vergeten.add(self.pen)
         self.straks()
         self.pen = None
         GLib.idle_add(self.kies_pen, None)
 
     def proefvlak(self):
-        s, g = self.sectie(T('Probeer hier'), T('De lijn wordt dikker als je harder drukt. Met de gum veeg je uit.'))
+        s, g = self.sectie(T('Probeer hier'), T('De lijn wordt dikker als je harder drukt. Een nieuwe instelling voel je na Toepassen.'))
         p = Proefvlak(lambda serie: kern.WAYLAND and serie != self.pen and GLib.idle_add(self.kies_pen, serie))
         p.connect('button-press-event', lambda *_: setattr(self, 'tekent', True))
         p.connect('button-release-event', lambda *_: setattr(self, 'tekent', False))

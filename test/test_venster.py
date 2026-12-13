@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Toetst het proefvlak met nagebootste penbewegingen. Heeft een scherm nodig."""
-import os, sys, unittest
+"""Toetst het proefvlak en de knop Toepassen. Heeft een scherm nodig."""
+import json, os, sys, tempfile, unittest
+from unittest import mock
+os.environ['GSETTINGS_BACKEND'] = 'memory'       # nooit de echte peninstellingen aanraken
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
 
@@ -34,6 +36,89 @@ class Proefvlak(unittest.TestCase):
         self.assertIn('50%', p.druk.get_text())
         self.assertIsNone(p.vorig)
         w.destroy()
+
+
+
+@unittest.skipUnless(os.environ.get('DISPLAY'), 'geen scherm')
+class Toepassen(unittest.TestCase):
+    PEN = 'abc123'
+
+    def setUp(self):
+        import instellingen as n
+        from gi.repository import Gtk
+        self.n, self.Gtk = n, Gtk
+        map_ = tempfile.TemporaryDirectory()
+        self.addCleanup(map_.cleanup)
+        cfg = n.kern.standaard()
+        cfg['pennen'][self.PEN] = {'naam': 'Proef', 'knoppen': [None, None]}
+        for naam, bestand, inhoud in (('CONFIG', 'cfg.json', cfg),
+                                      ('PENLOG', 'log.json', {'pennen': {self.PEN: {'soort': '0'}}, 'laatst': self.PEN})):
+            pad = os.path.join(map_.name, bestand)
+            with open(pad, 'w') as f:
+                json.dump(inhoud, f)
+            p = mock.patch.object(n.kern, naam, pad)
+            p.start()
+            self.addCleanup(p.stop)
+        p = mock.patch.object(n.Instellingen, 'lees_pen', lambda *_: None)
+        p.start()
+        self.addCleanup(p.stop)
+        self.w = n.Instellingen(None)
+        self.addCleanup(self.w.destroy)
+        self.w.pen = None
+        self.w.kies_pen(self.PEN)
+
+    def opgeslagen(self):
+        with open(self.n.kern.CONFIG) as f:
+            return json.load(f)
+
+    def test_pas_na_toepassen(self):
+        w = self.w
+        self.assertFalse(w.gewijzigd())
+        w.cfg['helderheid'] = 3
+        w.kijk_stand()
+        self.assertTrue(w.toepas.get_sensitive())
+        self.assertNotEqual(self.opgeslagen()['helderheid'], 3)
+        w.toepas.clicked()
+        self.assertEqual(self.opgeslagen()['helderheid'], 3)
+        self.assertFalse(w.toepas.get_sensitive())
+
+    def test_terugdraaien_is_geen_wijziging(self):
+        oud = self.w.cfg['helderheid']
+        self.w.cfg['helderheid'] = 3
+        self.assertTrue(self.w.gewijzigd())
+        self.w.cfg['helderheid'] = oud
+        self.assertFalse(self.w.gewijzigd())
+
+    def test_pen_wacht_op_toepassen(self):
+        k = self.n.kern
+        if not k.pen_schema():
+            self.skipTest('geen peninstellingen op dit bureaublad')
+        echt = lambda: k.pen_bureaublad(self.PEN).get_string(k.PEN_SLEUTEL[0])
+        self.w.pen_bureau(self.PEN).set_string(k.PEN_SLEUTEL[0], 'back')
+        self.assertTrue(self.w.gewijzigd())
+        self.assertNotEqual(echt(), 'back')
+        self.w.bewaar()
+        self.assertEqual(echt(), 'back')
+        self.assertFalse(self.w.gewijzigd())
+
+    def test_pen_vergeten_wacht_op_toepassen(self):
+        k = self.n.kern
+        with mock.patch.object(self.w, 'vraag', return_value=True):
+            self.w.vergeet_pen(None)
+        self.assertIn(self.PEN, k.pen_log()['pennen'])
+        self.assertIn(self.PEN, self.opgeslagen()['pennen'])
+        self.w.bewaar()
+        self.assertNotIn(self.PEN, k.pen_log()['pennen'])
+        self.assertNotIn(self.PEN, self.opgeslagen()['pennen'])
+
+    def test_sluiten(self):
+        R = self.Gtk.ResponseType
+        self.assertTrue(self.w.mag_dicht())
+        self.w.cfg['helderheid'] = 3
+        for keus, dicht, waarde in ((R.CANCEL, False, False), (R.NO, True, False), (R.YES, True, True)):
+            with mock.patch.object(self.Gtk.MessageDialog, 'run', return_value=keus, create=True):
+                self.assertEqual(self.w.mag_dicht(), dicht)
+            self.assertEqual(self.opgeslagen()['helderheid'] == 3, waarde)
 
 
 if __name__ == '__main__':

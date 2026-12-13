@@ -1,5 +1,10 @@
 # Wijzigingen
 
+## 1.6.0 (13 december 2026)
+
+- Wijzigingen gaan pas in als je op Toepassen drukt, ook die van de pen
+- Sluit je het venster met openstaande wijzigingen, dan vraagt het of je ze wilt toepassen
+
 ## 1.5.1 (12 december 2026)
 
 - Het instellingenvenster is een derde lager; alle tabbladen passen zonder schuiven

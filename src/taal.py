@@ -50,7 +50,7 @@ EN = {
     # instellingenvenster
     'Alle programma\'s': 'All programs', 'Instellingen voor': 'Settings for', 'Programma toevoegen': 'Add program',
     'Dit programma verwijderen': 'Remove this program', 'Knoppen': 'Keys',
-    'Standaard herstellen…': 'Restore defaults…', 'Wijzigingen werken meteen': 'Changes apply immediately',
+    'Standaard herstellen…': 'Restore defaults…',
     'Annuleren': 'Cancel', 'Toevoegen': 'Add',
     'De instellingen voor %s verwijderen?': 'Delete the settings for %s?',
     'Alle Wacom-instellingen terugzetten naar de standaard?': 'Restore all Wacom settings to their defaults?',
@@ -78,18 +78,22 @@ EN = {
         'You can then set keys, ring and screen separately for this program. Not in the list? Open it first.',
     'Daarna gelden voor dit programma weer de instellingen van Alle programma\'s.':
         'This program will then use the settings of All programs again.',
-    'Je eigen knoppen, ringfuncties, programma\'s, schermkeuze en pennamen gaan verloren.':
-        'Your own keys, ring functions, programs, screen choices and pen names will be lost.',
+    'Je eigen knoppen, ringfuncties, programma\'s, schermkeuze en pennamen gaan verloren zodra je op Toepassen drukt.':
+        'Your own keys, ring functions, programs, screen choices and pen names will be lost once you press Apply.',
     'Nu gelden de instellingen van Alle programma\'s.': 'The settings of All programs apply now.',
     'ring': 'ring', 'Helderheid van de schermpjes': 'Brightness of the displays', 'Donker': 'Dark', 'Licht': 'Bright',
     'Pen naar': 'Pen goes to',
     'De knop Schermwissel springt langs de schermen die aangevinkt zijn.':
         'The Display toggle key cycles through the screens that are checked.',
     'Vergeten…': 'Forget…', '%s vergeten?': 'Forget %s?',
-    'De instellingen van deze pen gaan verloren. Houd je hem later weer bij het tablet, dan komt hij terug in de lijst.':
-        'The settings of this pen will be lost. Hold it near the tablet again later and it will be back in the list.',
-    'De lijn wordt dikker als je harder drukt. Met de gum veeg je uit.':
-        'The line gets thicker as you press harder. The eraser wipes it out.',
+    'De instellingen van deze pen gaan verloren zodra je op Toepassen drukt. Houd je hem later weer bij het tablet, dan komt hij terug in de lijst.':
+        'The settings of this pen will be lost once you press Apply. Hold it near the tablet again later and it will be back in the list.',
+    'De lijn wordt dikker als je harder drukt. Een nieuwe instelling voel je na Toepassen.':
+        'The line gets thicker as you press harder. You will feel a new setting after Apply.',
+    'Toepassen': 'Apply', 'Niet toepassen': 'Discard', 'Nog niet toegepast': 'Not applied yet',
+    'Wijzigingen toepassen?': 'Apply changes?',
+    'Je hebt instellingen veranderd die nog niet zijn toegepast.':
+        'You changed settings that have not been applied yet.',
     'Toetsen': 'Keys',
     # meldingen
     '(boven naar beneden)': '(top to bottom)',
