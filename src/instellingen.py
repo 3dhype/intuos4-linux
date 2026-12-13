@@ -211,15 +211,28 @@ class Sleepvlak(Gtk.DrawingArea):
             cr.show_text(naam)
 
 
+def rond(cr, x, y, b, h, r):
+    cr.new_sub_path()
+    for mx, my, a in ((x + b - r, y + r, -1), (x + b - r, y + h - r, 0), (x + r, y + h - r, 1), (x + r, y + r, 2)):
+        cr.arc(mx, my, r, a * math.pi / 2, (a + 1) * math.pi / 2)
+    cr.close_path()
+
+
+def nummer(cr, n, x, y, r=9):
+    """Blauw rondje met een nummer."""
+    cr.new_path()
+    cr.arc(x, y, r, 0, 2 * math.pi)
+    cr.set_source_rgb(.45, .62, 1)
+    cr.fill()
+    cr.set_source_rgb(1, 1, 1)
+    cr.set_font_size(12)
+    cr.move_to(x - 3.5, y + 4.5)
+    cr.show_text(str(n))
+
+
 def teken_tablet(knoppen, links):
     """Maakt een tekenfunctie voor de Intuos4: behuizing, knoppen, schermpjes en ring."""
     labels = [plaatje(k[0], 28, 14) for k in knoppen]
-
-    def rond(cr, x, y, b, h, r):
-        cr.new_sub_path()
-        for mx, my, a in ((x + b - r, y + r, -1), (x + b - r, y + h - r, 0), (x + r, y + h - r, 1), (x + r, y + r, 2)):
-            cr.arc(mx, my, r, a * math.pi / 2, (a + 1) * math.pi / 2)
-        cr.close_path()
 
     def teken(cr, b, h):
         rond(cr, 2, 2, b, h, 13)
@@ -290,11 +303,157 @@ class Pentekening(Gtk.DrawingArea):
             cr.move_to(x, ty - 2)
             cr.line_to(x, 16)
             cr.stroke()
-            cr.arc(x, 10, 9, 0, 2 * math.pi)
-            cr.fill()
-            cr.set_source_rgb(1, 1, 1)
-            cr.move_to(x - 3.5, 14.5)
-            cr.show_text(str(n))
+            nummer(cr, n, x, 10)
+
+
+def teken_companion(cr, actief=True, naam='', nummers=False):
+    """Tekent de Cintiq Companion; één eenheid is één millimeter van de echte computer."""
+    rond(cr, 1, 1, 373, 246, 13)
+    cr.set_source_rgb(.1, .1, .11)
+    cr.fill_preserve()
+    cr.set_source_rgb(.4, .4, .44)
+    cr.set_line_width(1.2)
+    cr.stroke()
+    cr.rectangle(*COMPANION_BEELD)
+    cr.set_source_rgb(*((.21, .32, .56) if actief else (.16, .16, .19)))
+    cr.fill_preserve()
+    cr.set_source_rgb(*((.45, .62, 1) if actief else (.36, .36, .4)))
+    cr.set_line_width(1)
+    cr.stroke()
+    midden_tekst(cr, naam, *COMPANION_BEELD)
+    for y in (59.5, 79, 156.5, 176):                            # de losse knoppen
+        rond(cr, 24, y, 20, 14.5, 2)
+        cr.set_source_rgb(.24, .24, .27)
+        cr.fill_preserve()
+        cr.set_source_rgb(.4, .4, .44)
+        cr.set_line_width(.6)
+        cr.stroke()
+    for straal, kleur in ((19.5, .24), (8.5, .1), (7, .3)):     # de cirkel met de middelste knop
+        cr.new_path()
+        cr.arc(34, 125, straal, 0, 2 * math.pi)
+        cr.set_source_rgb(kleur, kleur, kleur + .03)
+        cr.fill()
+    cr.set_source_rgb(.75, .75, .8)
+    for x, y in ((31.2, 122.2), (34.4, 122.2), (31.2, 125.4), (34.4, 125.4)):       # Windows-teken
+        cr.rectangle(x, y, 2.5, 2.5)
+        cr.fill()
+    for hoek in range(4):                                       # pijltjes: boven, rechts, onder, links
+        if nummers:
+            break
+        cr.save()
+        cr.translate(34, 125)
+        cr.rotate(hoek * math.pi / 2)
+        cr.move_to(0, -16)
+        cr.line_to(2.4, -12.5)
+        cr.line_to(-2.4, -12.5)
+        cr.close_path()
+        cr.set_source_rgb(.6, .6, .65)
+        cr.fill()
+        cr.restore()
+
+
+COMPANION_BEELD = 64, 41, 294, 165
+COMPANION_PLEK = [(34, 66.7), (34, 86.2), (34, 111), (48, 125), (34, 139), (20, 125), (34, 163.7), (34, 183.2)]
+
+
+def midden_tekst(cr, tekst, x, y, b, h):
+    cr.select_font_face('sans-serif', cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+    cr.set_font_size(12)
+    m = cr.text_extents(tekst)
+    cr.set_source_rgb(1, 1, 1)
+    cr.move_to(x + (b - m.width) / 2, y + h / 2 + 4)
+    cr.show_text(tekst)
+    cr.new_path()
+
+
+class Knoppentekening(Gtk.DrawingArea):
+    """De knoppenkant van de Companion, uitvergroot, met dezelfde nummers als in de lijst ernaast."""
+    X, Y, B, H, SCHAAL = 0, 46, 88, 157, 2.1
+
+    def __init__(self):
+        super().__init__()
+        self.set_size_request(round(self.B * self.SCHAAL), round(self.H * self.SCHAAL))
+        self.set_valign(Gtk.Align.CENTER)
+        self.connect('draw', self.teken)
+
+    def teken(self, _, cr):
+        b, h, z = self.B * self.SCHAAL, self.H * self.SCHAAL, self.SCHAAL
+        cr.rectangle(0, 0, b, h)
+        cr.clip()
+        cr.push_group()
+        cr.save()
+        cr.scale(z, z)
+        cr.translate(-self.X, -self.Y)
+        teken_companion(cr, nummers=True)
+        cr.restore()
+        for i, (x, y) in enumerate(COMPANION_PLEK):
+            nummer(cr, i + 1, (x - self.X) * z, (y - self.Y) * z)
+        cr.pop_group_to_source()
+        loop = cairo.LinearGradient(b * .72, 0, b, 0)           # rechts loopt de tekening weg
+        loop.add_color_stop_rgba(0, 0, 0, 0, 1)
+        loop.add_color_stop_rgba(1, 0, 0, 0, 0)
+        cr.mask(loop)
+
+
+class Companiontekening(Gtk.DrawingArea):
+    """De Companion met de schermen die eraan hangen. Blauw is het scherm waar de pen werkt; klik om te kiezen."""
+    B2 = 170        # breedte van een los scherm
+
+    def __init__(self, schermen, eigen, doel, kies):
+        super().__init__()
+        self.doel, self.kies, self.vakken, x = doel, kies, [], 0
+        self.schaal = .92 if len(schermen) > 1 else 1.3
+        hoogte = round(248 * self.schaal)
+        for d, naam, (b, h, *_) in schermen:                    # van links naar rechts, zoals ze staan
+            if d == eigen:
+                vak = (x, 0, 375 * self.schaal, hoogte)
+            else:
+                vh = min(hoogte - 40, self.B2 * h / b)
+                vb = vh * b / h
+                vak = (x, (hoogte - vh - 24) / 2, vb, vh)
+            self.vakken.append((d, naam, d == eigen, vak))
+            x += vak[2] + 18
+        self.set_size_request(round(x - 18), hoogte)
+        self.set_halign(Gtk.Align.START)
+        self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
+        self.connect('draw', self.teken)
+        self.connect('button-press-event', self.klik)
+
+    def klik(self, _, e):
+        for d, _naam, _eigen, (x, y, b, h) in self.vakken:
+            if x <= e.x <= x + b and y <= e.y <= y + h and d != self.doel:
+                self.kies(d)
+                break
+        return True
+
+    def teken(self, _, cr):
+        for d, naam, eigen, (x, y, b, h) in self.vakken:
+            actief = d == self.doel
+            cr.save()
+            cr.translate(x, y)
+            if eigen:
+                cr.scale(self.schaal, self.schaal)
+                teken_companion(cr, actief, naam)
+            else:
+                cr.set_source_rgb(.36, .36, .4)                 # voet
+                cr.rectangle(b / 2 - 8, h, 16, 18)
+                cr.fill()
+                rond(cr, b / 2 - 32, h + 17, 64, 7, 3)
+                cr.fill()
+                rond(cr, .6, .6, b - 1.2, h, 5)
+                cr.set_source_rgb(.1, .1, .11)
+                cr.fill_preserve()
+                cr.set_source_rgb(.4, .4, .44)
+                cr.set_line_width(1.2)
+                cr.stroke()
+                cr.rectangle(6, 6, b - 12, h - 12)
+                cr.set_source_rgb(*((.21, .32, .56) if actief else (.16, .16, .19)))
+                cr.fill_preserve()
+                cr.set_source_rgb(*((.45, .62, 1) if actief else (.36, .36, .4)))
+                cr.set_line_width(1)
+                cr.stroke()
+                midden_tekst(cr, naam, 0, 0, b, h)
+            cr.restore()
 
 
 class Proefvlak(Gtk.DrawingArea):
@@ -660,10 +819,13 @@ class Instellingen(Gtk.ApplicationWindow):
             for x, t in enumerate((T('Knop'), T('Actie'))):
                 g.attach(klein(t), x, 0, 1, 1)
             for i in range(8):
-                self.knoprij(g, i + 1 + (i > 1) + (i > 5), lijst[i], kern.PLEKKEN_CINTIQ[i])
+                self.knoprij(g, i + 1 + (i > 1) + (i > 5), lijst[i], '%d  %s' % (i + 1, kern.PLEKKEN_CINTIQ[i]))
             for rij in (3, 8):
                 g.attach(Gtk.Separator(margin_top=4, margin_bottom=4), 0, rij, 3, 1)
-            return self.pagina(vink, s, grijs(T('De middelste knop van de cirkel is een Windows-toets. Die opent het '
+            naast = Gtk.Box(spacing=24)
+            naast.pack_start(s, False, False, 0)
+            naast.pack_start(Knoppentekening(), False, False, 0)
+            return self.pagina(vink, naast, grijs(T('De middelste knop van de cirkel is een Windows-toets. Die opent het '
                                                 'menu van het bureaublad en is hier niet in te stellen.')))
         for x, t in enumerate((T('Schermpje'), T('Tekst'), T('Actie'))):
             g.attach(klein(t), x, 0, 1, 1)
@@ -915,13 +1077,11 @@ class Instellingen(Gtk.ApplicationWindow):
         s, g = self.sectie(T('Pen naar'), None if len(alle) > 1 else T(
             'De pen werkt op het ingebouwde scherm. Sluit je een tweede scherm aan, dan kun je hier kiezen '
             'voor welk scherm de pen is.'))
-        b, h, x, y = kern.doelvlak('alles', sch['deel'])
-        db, dh, dx, dy = kern.doelvlak(doel, sch['deel'])
         v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, sensitive=vrij)
         if len(alle) > 1:
             v.pack_start(keuze(alle, doel, lambda c: zet('doel', c.get_active_id())), False, False, 0)
-        v.pack_start(Sleepvlak((x, y, b, h), [((m[2], m[3], m[0], m[1]), naam) for _, naam, m in kern.monitoren()],
-                               (dx, dy, db, dh)), False, False, 0)
+        v.pack_start(Companiontekening(kern.monitoren(), kern.ingebouwd(), doel, lambda d: zet('doel', d)),
+                     False, False, 0)
         g.attach(v, 0, 0, 1, 1)
         return [s, self.schermwissel(sch, vrij, zet) if len(alle) > 1 else None]
 

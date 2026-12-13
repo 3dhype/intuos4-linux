@@ -1,3 +1,9 @@
+intuos4-linux (1.8.0) unstable; urgency=low
+
+  * Tekeningen van de Cintiq Companion bij Knoppen en Scherm.
+
+ -- 3dhype <noreply@example.invalid>  Sun, 13 Dec 2026 16:00:00 +0100
+
 intuos4-linux (1.7.1) unstable; urgency=low
 
   * Het proefvlak gebruikt de gekozen drukgevoeligheid ook voor Toepassen.

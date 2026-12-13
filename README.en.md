@@ -21,6 +21,12 @@ driver does. It also works on the **Wacom Cintiq Companion** (the first one, DTH
 
 ![Pen settings](afbeeldingen/pen-en.png)
 
+On the Cintiq Companion:
+
+![Companion buttons](afbeeldingen/companion-keys-en.png)
+
+![Companion screen](afbeeldingen/companion-screen-en.png)
+
 ## Requirements
 
 - An Intuos4 M, L, XL, or Wireless over USB. Only tested with the L (PTK-840).
@@ -33,7 +39,7 @@ driver does. It also works on the **Wacom Cintiq Companion** (the first one, DTH
 Download the `.deb` from [Releases](../../releases), then run this in the folder it is in:
 
 ```bash
-sudo apt install ./intuos4-linux_1.7.1_all.deb
+sudo apt install ./intuos4-linux_1.8.0_all.deb
 ```
 
 Log out and back in. The settings are in the menu as **Intuos4 settings**.

@@ -133,5 +133,24 @@ class Toepassen(unittest.TestCase):
             self.assertEqual(self.opgeslagen()['helderheid'] == 3, waarde)
 
 
+
+@unittest.skipUnless(os.environ.get('DISPLAY'), 'geen scherm')
+class Companion(unittest.TestCase):
+    EIGEN, LOS = ('LVDS-1', 'Eigen', (1920, 1080, 0, 0)), ('HDMI-1', 'Los', (1200, 1920, 1920, 0))
+
+    def test_tekenen_en_scherm_aanklikken(self):
+        import cairo, instellingen as n
+        from types import SimpleNamespace as Klik
+        keus = []
+        t = n.Companiontekening([self.EIGEN, self.LOS], 'LVDS-1', 'LVDS-1', keus.append)
+        beeld = cairo.ImageSurface(cairo.FORMAT_ARGB32, 700, 400)
+        t.teken(None, cairo.Context(beeld))
+        n.Knoppentekening().teken(None, cairo.Context(beeld))
+        for d, _, _, (x, y, b, h) in t.vakken:
+            self.assertGreaterEqual(y, 0)
+            t.klik(None, Klik(x=x + b / 2, y=y + h / 2))
+        self.assertEqual(keus, ['HDMI-1'])          # het scherm dat al gekozen is doet niets
+
+
 if __name__ == '__main__':
     unittest.main()

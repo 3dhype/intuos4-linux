@@ -23,6 +23,12 @@ de **Wacom Cintiq Companion** (de eerste, DTH-W1300).
 
 ![Pen instellen](afbeeldingen/pen.png)
 
+Op de Cintiq Companion:
+
+![Knoppen van de Companion](afbeeldingen/companion-knoppen.png)
+
+![Scherm van de Companion](afbeeldingen/companion-scherm.png)
+
 ## Wat je nodig hebt
 
 - Een Intuos4 M, L, XL of Wireless met kabel. Alleen getest met de L (PTK-840).
@@ -35,7 +41,7 @@ de **Wacom Cintiq Companion** (de eerste, DTH-W1300).
 Download de `.deb` bij [Releases](../../releases) en installeer hem in de map waar hij staat:
 
 ```bash
-sudo apt install ./intuos4-linux_1.7.1_all.deb
+sudo apt install ./intuos4-linux_1.8.0_all.deb
 ```
 
 Log daarna uit en weer in. De instellingen staan in het menu als **Intuos4-instellingen**.

@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 1.8.0 (13 december 2026)
+
+- Cintiq Companion: een tekening met genummerde knoppen, en een tekening van de computer met de aangesloten schermen
+
 ## 1.7.1 (13 december 2026)
 
 - Het proefvlak bij Pen gebruikt de gekozen drukgevoeligheid meteen, ook als die nog niet is toegepast
