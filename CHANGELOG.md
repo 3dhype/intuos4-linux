@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 1.8.8 (13 december 2026)
+
+- Wayland: in Chromium-programma's staan er geen twee cursors meer over elkaar, zoals een pijl en een tekststreepje
+
 ## 1.8.7 (13 december 2026)
 
 - Wayland: in programma's op basis van Chromium, zoals Chrome en Electron-apps, is de cursor nu altijd te zien. Cinnamon

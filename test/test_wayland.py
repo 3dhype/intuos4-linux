@@ -110,7 +110,7 @@ class Toetsen(unittest.TestCase):
         t.uit = SimpleNamespace(write=lambda s, c, v: self.log.append((c, v)), syn=lambda: None)
         t.pen_xy, t.pen_vlak, t.muis_bij = [None, None], None, None
         t.thuis, t.klok, t.pen_bij, t.pen_was = None, None, True, True
-        t.lijst, t.mee, t.punt_neer = [], False, False
+        t.lijst, t.mee, t.punt_neer, t.erfenis = [], False, False, False
         t.volger = SimpleNamespace(write=lambda s, c, v: self.log.append(('volg', c, v)), syn=lambda: None)
         self.addCleanup(lambda: t.klok and w.GLib.source_remove(t.klok))
         t.vast, t.ogen, t.ring, t.pan_aan, t.pen_y, t.app = {}, [], w.Ring(), False, None, 'standaard'
@@ -181,7 +181,14 @@ class Toetsen(unittest.TestCase):
                 mock.patch.object(w, 'bureaubladvlak', lambda: (0, 0, 3840, 1200)):
             self.t.volg_pen((50, 50))               # ander programma
             self.t.volg_pen((310, 310))             # ander venster ligt eroverheen
+            self.t.volg_pen((150, 200))             # de cursor van dat venster staat er nog
             self.assertEqual(self.log, [])
+            for bij in (0, 1):
+                self.t.lees_pen(e.EV_KEY, e.BTN_TOOL_PEN, bij)
+                self.t.lees_pen(e.EV_SYN, 0, 0)
+            self.assertFalse(self.t.erfenis)
+            self.t.volg_pen((4000, 50))             # buiten alle vensters, zoals het paneel
+            self.log.clear()
             self.t.volg_pen((150, 200))
             x, y = [v for _, _, v in self.log]
             self.assertEqual((x * 3840 // w.VOLGMAAT, y * 1200 // w.VOLGMAAT), (150, 200))

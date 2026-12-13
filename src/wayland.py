@@ -141,11 +141,11 @@ def chromium(pid):
 
 
 def zonder_cursor(plek, lijst):
-    """Ligt er op deze plek een Chromium-venster bovenop? De lijst loopt van achter naar voor."""
+    """Ligt er op deze plek een Chromium-venster bovenop? None als er geen venster ligt. Het voorste staat achteraan."""
     for x, y, b, h, pid in reversed(lijst):
         if x <= plek[0] < x + b and y <= plek[1] < y + h:
             return chromium(pid)
-    return False
+    return None
 
 
 def vensters():
@@ -267,6 +267,7 @@ class IntuosWayland(kern.Intuos):
         self.pen_bij = self.pen_was = False     # de pen is binnen bereik van het tablet
         self.thuis, self.klok = None, None      # waar de muiscursor na het lenen weer heen moet
         self.lijst, self.mee, self.punt_neer = [], False, False     # mee: de muiscursor loopt met de pen mee
+        self.erfenis = False    # de pencursor van het vorige programma blijft staan tot de pen wordt opgetild
         alle = [c for c in range(1, 249)] + list(MUIS.values())
         try:
             self.uit = evdev.UInput({e.EV_KEY: alle, e.EV_REL: [e.REL_X, e.REL_Y, e.REL_WHEEL, e.REL_WHEEL_HI_RES]},
@@ -365,6 +366,7 @@ class IntuosWayland(kern.Intuos):
             self.punt_neer = waarde == 1
         elif soort == e.EV_SYN and self.pen_bij != self.pen_was:
             self.pen_was = self.pen_bij
+            self.erfenis = self.erfenis and self.pen_bij
             self.wissel_cursor()
         if soort == e.EV_SYN and self.pen_bij and self.pen_vlak and None not in self.pen_xy:
             plek = penplek(*self.pen_xy, *self.pen_vlak)
@@ -416,7 +418,10 @@ class IntuosWayland(kern.Intuos):
         global _muis
         if not self.volger or self.punt_neer:   # tijdens slepen of selecteren mag de muis er niet tussen komen
             return
-        mee = zonder_cursor(plek, self.lijst)
+        zonder = zonder_cursor(plek, self.lijst)
+        if zonder is False:
+            self.erfenis = True
+        mee = bool(zonder) and not self.erfenis     # anders staan er twee cursors
         if mee and plek != _muis:
             x0, y0, b, h = bureaubladvlak()
             if not b or not h:
