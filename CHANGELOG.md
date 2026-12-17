@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 1.8.12 (17 december 2026)
+
+- Het handje op het schermpje klopt nu helemaal
+
 ## 1.8.11 (17 december 2026)
 
 - De icoontjes op de schermpjes zijn nu precies die van Wacom
