@@ -419,22 +419,22 @@ def buitenlijn(vorm):
 def icoon_info():
     im = Image.new('L', (64, 32), 0)
     d = ImageDraw.Draw(im)
-    d.ellipse((29, 0, 34, 5), fill=255)                 # stip
-    d.rectangle((27, 9, 35, 12), fill=255)              # schreef boven
-    d.rectangle((31, 9, 35, 27), fill=255)              # stam
-    d.rectangle((26, 26, 40, 30), fill=255)             # voet
+    d.ellipse((29, 3, 34, 8), fill=255)                 # stip
+    d.rectangle((27, 11, 33, 13), fill=255)             # schreef boven
+    d.rectangle((30, 11, 33, 25), fill=255)             # stam
+    d.rectangle((26, 24, 37, 27), fill=255)             # voet
     return buitenlijn(im)
 
 
 def icoon_hand():
     im = Image.new('L', (64, 32), 0)
     d = ImageDraw.Draw(im)
-    for x, top in ((26, 4), (31, 1), (36, 0), (41, 3)):     # vier vingers, met een kiertje ertussen
-        d.rounded_rectangle((x, top, x + 3, 19), radius=1, fill=255)
-    d.rounded_rectangle((26, 15, 44, 30), radius=5, fill=255)   # handpalm
+    for x, top in ((26, 8), (31, 5), (36, 4), (41, 7)):     # vier vingers, met een kiertje ertussen
+        d.rounded_rectangle((x, top, x + 3, 20), radius=1, fill=255)
+    d.rounded_rectangle((26, 16, 44, 27), radius=4, fill=255)   # handpalm
     duim = Image.new('L', (64, 32), 0)
-    ImageDraw.Draw(duim).rounded_rectangle((26, 13, 30, 29), radius=2, fill=255)
-    return buitenlijn(ImageChops.lighter(im, duim.rotate(40, center=(28, 29))))
+    ImageDraw.Draw(duim).rounded_rectangle((26, 15, 30, 26), radius=2, fill=255)
+    return buitenlijn(ImageChops.lighter(im, duim.rotate(40, center=(28, 26))))
 
 
 ICONEN = {'info': icoon_info, 'pan': icoon_hand}

@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 1.8.10 (17 december 2026)
+
+- De icoontjes op de schermpjes zijn iets minder hoog
+
 ## 1.8.9 (17 december 2026)
 
 - De schermpjes tonen een i bij Instellingen en een handje bij Pannen, zoals bij Wacom. Een eigen tekst blijft tekst

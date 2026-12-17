@@ -1,7 +1,7 @@
 #!/bin/sh
 # Bouwt intuos4-linux_<versie>_all.deb in de map uit/
 set -eu
-VERSIE=1.8.9     # ook bijwerken: pakket/changelog en CHANGELOG.md
+VERSIE=1.8.10     # ook bijwerken: pakket/changelog en CHANGELOG.md
 BEHEERDER='3dhype <noreply@example.invalid>'
 cd "$(dirname "$0")"
 D=$(mktemp -d); trap 'rm -rf "$D"' EXIT
