@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 1.8.11 (17 december 2026)
+
+- De icoontjes op de schermpjes zijn nu precies die van Wacom
+
 ## 1.8.10 (17 december 2026)
 
 - De icoontjes op de schermpjes zijn iets minder hoog
