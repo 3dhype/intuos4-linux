@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 1.8.9 (17 december 2026)
+
+- De schermpjes tonen een i bij Instellingen en een handje bij Pannen, zoals bij Wacom. Een eigen tekst blijft tekst
+
 ## 1.8.8 (13 december 2026)
 
 - Wayland: in Chromium-programma's staan er geen twee cursors meer over elkaar, zoals een pijl en een tekststreepje

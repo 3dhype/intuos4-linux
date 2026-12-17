@@ -14,7 +14,7 @@ import copy, fcntl, glob, json, math, re, signal, struct, subprocess, sys, time
 import gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk, Gdk, Gio, GLib
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 from Xlib import X, XK, display
 from Xlib.ext import xinput, xtest
 from taal import T
@@ -411,7 +411,39 @@ def breek(tekst, breedte):
     return '\n'.join(min(keuzes, key=lambda k: max(map(breedte, k)))) if keuzes else tekst
 
 
+def buitenlijn(vorm):
+    """Alleen de rand van een gevulde vorm, 1 pixel dik, zoals de icoontjes van Wacom."""
+    return ImageChops.subtract(vorm, vorm.filter(ImageFilter.MinFilter(3)))
+
+
+def icoon_info():
+    im = Image.new('L', (64, 32), 0)
+    d = ImageDraw.Draw(im)
+    d.ellipse((29, 0, 34, 5), fill=255)                 # stip
+    d.rectangle((27, 9, 35, 12), fill=255)              # schreef boven
+    d.rectangle((31, 9, 35, 27), fill=255)              # stam
+    d.rectangle((26, 26, 40, 30), fill=255)             # voet
+    return buitenlijn(im)
+
+
+def icoon_hand():
+    im = Image.new('L', (64, 32), 0)
+    d = ImageDraw.Draw(im)
+    for x, top in ((26, 4), (31, 1), (36, 0), (41, 3)):     # vier vingers, met een kiertje ertussen
+        d.rounded_rectangle((x, top, x + 3, 19), radius=1, fill=255)
+    d.rounded_rectangle((26, 15, 44, 30), radius=5, fill=255)   # handpalm
+    duim = Image.new('L', (64, 32), 0)
+    ImageDraw.Draw(duim).rounded_rectangle((26, 13, 30, 29), radius=2, fill=255)
+    return buitenlijn(ImageChops.lighter(im, duim.rotate(40, center=(28, 29))))
+
+
+ICONEN = {'info': icoon_info, 'pan': icoon_hand}
+
+
 def oled_plaatje(tekst):
+    actie = next((a[0] for a in ACTIES if a[2] == tekst and a[0] in ICONEN), None)
+    if actie:                   # alleen bij de standaardnaam; een eigen tekst blijft tekst
+        return ICONEN[actie]()
     im = Image.new('L', (64, 32), 0)
     dr = ImageDraw.Draw(im)
     dr.fontmode = '1'           # geen vervaging, dus scherpe lijnen van 1 pixel

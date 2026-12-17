@@ -20,6 +20,15 @@ class Schermpjes(unittest.TestCase):
                     self.assertEqual(len(raw), 1024)
                     self.assertLessEqual({v for b in raw for v in (b & 15, b >> 4)}, {0, 15})
 
+    def test_icoontjes_bij_de_standaardnaam(self):
+        info, pan = (next(a[2] for a in k.ACTIES if a[0] == w) for w in ('info', 'pan'))
+        self.assertEqual(k.oled_plaatje(info).tobytes(), k.icoon_info().tobytes())
+        self.assertEqual(k.oled_plaatje(pan).tobytes(), k.icoon_hand().tobytes())
+        self.assertNotEqual(k.oled_plaatje('Handje').tobytes(), k.icoon_hand().tobytes())
+        for im in (k.icoon_info(), k.icoon_hand()):
+            self.assertLessEqual(set(im.getdata()), {0, 255})
+            self.assertTrue(any(im.getdata()))
+
     def test_linkshandig_is_180_graden_gedraaid(self):
         def beeld(raw):
             im = {}
