@@ -39,7 +39,7 @@ On the Cintiq Companion:
 Download the `.deb` from [Releases](../../releases), then run this in the folder it is in:
 
 ```bash
-sudo apt install ./intuos4-linux_1.8.13_all.deb
+sudo apt install ./intuos4-linux_1.8.14_all.deb
 ```
 
 Log out and back in. The settings are in the menu as **Wacom settings**.

@@ -1,8 +1,8 @@
 # Wijzigingen
 
-## 1.8.13 (17 december 2026)
+## 1.8.14 (17 december 2026)
 
-- De letters op de schermpjes zijn even groot als bij Wacom en staan iets ruimer, en de e is netter
+- De letters op de schermpjes zijn weer zoals in 1.8.12
 
 ## 1.8.12 (17 december 2026)
 
