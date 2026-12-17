@@ -14,7 +14,7 @@ import copy, fcntl, glob, json, math, re, signal, struct, subprocess, sys, time
 import gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk, Gdk, Gio, GLib
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFont
 from Xlib import X, XK, display
 from Xlib.ext import xinput, xtest
 from taal import T
@@ -39,7 +39,7 @@ TABLET = MODELLEN['00BA']      # wordt bijgewerkt zodra het tablet gevonden is
 SCHERM = {'doel': 'alles', 'deel': [0, 0, 1920, 1200], 'vlak': [0, 0, 1, 1], 'verhouding': True,
           'modus': 'pen', 'wissel': []}
 FONT = '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'
-LETTER = 13                    # bij 13 zijn de letterlijnen precies 1 pixel dik
+LETTER = 11                    # even groot als bij Wacom: hoofdletters 8 en kleine letters 6 pixels hoog
 
 # Ringfunctie: (naam, linksom, rechtsom, aantal ringstapjes per actie).
 # 'w4' = muiswiel omhoog, 'w5' = omlaag; toetsen met + ertussen.
@@ -498,18 +498,73 @@ def oled_plaatje(tekst):
     actie = next((a[0] for a in ACTIES if a[2] == tekst and a[0] in ICONEN), None)
     if actie:                   # alleen bij de standaardnaam; een eigen tekst blijft tekst
         return ICONEN[actie]()
-    im = Image.new('L', (64, 32), 0)
-    dr = ImageDraw.Draw(im)
-    dr.fontmode = '1'           # geen vervaging, dus scherpe lijnen van 1 pixel
     for size in range(LETTER, 7, -1):
         f = ImageFont.truetype(FONT, size)
-        t2 = breek(tekst.strip(), lambda t: dr.textlength(t, font=f))
-        l, t, r, b = dr.multiline_textbbox((0, 0), t2, font=f, spacing=1, align='center')
-        if r - l <= 62 and b - t <= 31:
+        for extra in (1, .5, 0):    # Wacom zet een beeldpunt extra tussen de letters, als het past
+            im = zet_tekst(tekst.strip(), f, extra, size == LETTER)
+            if im.width <= 62 and im.height <= 31:
+                break
+        if im.width <= 62 and im.height <= 31:
             break
-    dr.multiline_text(((64 - r + l) // 2 - l, (32 - b + t) // 2 - t), t2, font=f, fill=255,
-                      spacing=1, align='center')
-    return im
+    uit = Image.new('L', (64, 32), 0)
+    uit.paste(im, ((64 - im.width) // 2, (32 - im.height) // 2))
+    return uit
+
+
+# Bij DejaVu Sans op 13 punten staat in de onderste boog van de e een los puntje; Wacom heeft daar een gladde lijn.
+E_FOUT = ('.###.', '#...#', '#####', '#....', '##..#', '.###.')
+E_GOED = ('.###.', '#...#', '#####', '#....', '#...#', '.###.')
+
+
+def herstel(im, fout, goed):
+    """Vervangt elk precies gelijk blokje fout door goed."""
+    b, h = len(fout[0]), len(fout)
+    p = im.load()
+    for y in range(im.height - h + 1):
+        for x in range(im.width - b + 1):
+            if all((p[x + i, y + j] > 0) == (fout[j][i] == '#') for j in range(h) for i in range(b)):
+                for j in range(h):
+                    for i in range(b):
+                        p[x + i, y + j] = 255 if goed[j][i] == '#' else 0
+
+
+def regel_beeld(regel, f, extra):
+    """Eén regel tekst, met extra pixels tussen de letters: 1 is overal één, .5 is na elke tweede letter één.
+
+    Elke letter wordt uit het hele woord gehaald, zodat de vorm gelijk blijft aan gewoon tekenen.
+    """
+    def teken(t):
+        im = Image.new('L', (400, 40), 0)
+        dr = ImageDraw.Draw(im)
+        dr.fontmode = '1'       # geen vervaging, dus scherpe lijnen van 1 pixel
+        dr.text((10, 10), t, font=f, fill=255)
+        return im
+    uit, vorig = Image.new('L', (400, 40), 0), Image.new('L', (400, 40), 0)
+    for i in range(len(regel)):
+        nu = teken(regel[:i + 1])
+        letter = ImageChops.subtract(nu, vorig)
+        uit = ImageChops.lighter(uit, ImageChops.offset(letter, int(i * extra), 0))
+        vorig = nu
+    return uit.crop(uit.getbbox() or (0, 0, 1, 1)), teken(regel).getbbox() or (10, 10, 10, 10)
+
+
+def zet_tekst(tekst, f, extra, eigen):
+    """De tekst in een passend vlak, regels gecentreerd."""
+    proef = ImageDraw.Draw(Image.new('L', (1, 1)))
+    proef.fontmode = '1'
+    breedte = lambda t: proef.textlength(t, font=f) + extra * (len(t) - 1)
+    regels = breek(tekst, breedte).split('\n')
+    stap = proef.textbbox((0, 0), 'A', font=f)[3] + 1
+    beelden = [regel_beeld(r, f, extra)[0] for r in regels]
+    tops = [regel_beeld(r, f, 0)[1][1] - 10 for r in regels]   # waar de regel begint ten opzichte van de lijn
+    b = max(i.width for i in beelden)
+    groot = Image.new('L', (b, stap * len(regels) + 20), 0)
+    for n, (i, t) in enumerate(zip(beelden, tops)):
+        groot.paste(i, ((b - i.width) // 2, n * stap + t - min(tops)))
+    groot = groot.crop(groot.getbbox() or (0, 0, 1, 1))
+    if eigen:
+        herstel(groot, E_FOUT, E_GOED)
+    return groot
 
 
 def oled_beeld(tekst):
