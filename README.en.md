@@ -5,7 +5,7 @@
 Makes the ExpressKeys, touch ring and OLED key displays of the **Wacom Intuos4** work on Linux, much like the Windows
 driver does. It also works on the **Wacom Cintiq Companion** (the first one, DTH-W1300). The program is in Dutch on Dutch systems and in English everywhere else.
 
-![Key settings](afbeeldingen/keys-en.png)
+![Key settings](afbeeldingen/keys-icons-en.png)
 
 ## Features
 

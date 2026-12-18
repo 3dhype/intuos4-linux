@@ -5,7 +5,7 @@
 Laat de knoppen, de ring en de OLED-schermpjes van de **Wacom Intuos4** op Linux werken zoals op Windows. Werkt ook op
 de **Wacom Cintiq Companion** (de eerste, DTH-W1300).
 
-![Knoppen instellen](afbeeldingen/knoppen.png)
+![Knoppen instellen](afbeeldingen/knoppen-icoontjes.png)
 
 ## Wat het kan
 
