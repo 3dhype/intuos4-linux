@@ -9,8 +9,8 @@ de **Wacom Cintiq Companion** (de eerste, DTH-W1300).
 
 ## Wat het kan
 
-- **Knoppen:** toetsen, programma's starten, muisklikken, een radiaalmenu of de precisiestand. De tekst staat op de
-  OLED-schermpjes.
+- **Knoppen:** toetsen, programma's starten, muisklikken, een radiaalmenu of de precisiestand. Op de OLED-schermpjes
+  staat de tekst, of een icoontje zoals bij Wacom: een i voor de instellingen en een handje voor pannen.
 - **Ring:** vier functies, elk met zijn eigen ledje.
 - **Pen:** drukgevoeligheid en de twee penknoppen, apart voor elke pen. Pak je een andere pen, dan herkent
   het programma hem en gelden zijn eigen instellingen.
@@ -44,6 +44,9 @@ Download de `.deb` bij [Releases](../../releases) en installeer hem in de map wa
 sudo apt install ./intuos4-linux_1.8.14_all.deb
 ```
 
+Je hebt alleen internet nodig: `apt` haalt zelf op wat ontbreekt, op Linux Mint meestal alleen `python3-evdev`. Een
+stuurprogramma van Wacom is niet nodig; het programma gebruikt de Wacom-ondersteuning die al in Linux zit.
+
 Log daarna uit en weer in. De instellingen staan in het menu als **Wacom-instellingen**.
 
 Verwijderen:
@@ -54,9 +57,19 @@ sudo apt remove intuos4-linux
 
 ## Wayland
 
-Gemaakt voor Cinnamon en daar deels getest (6.6, met de Intuos4 L). De precisiestand en een zelf getekend deel van het
-scherm of het tablet kunnen daar niet. Op GNOME gelden de instellingen voor alle programma's; op andere bureaubladen werkt de
-schermtoewijzing niet.
+Gemaakt voor Cinnamon en daar getest (6.6, met de Intuos4 L). De knoppen, de ring, de schermpjes en het radiaalmenu
+werken. Scrollen, zoomen en pannen gebeuren op de plek van de pen.
+
+Wat onder Wayland niet of nog niet goed gaat:
+
+- De precisiestand en een kleiner deel van het scherm of het tablet kiezen kunnen niet.
+- In programma's op basis van Chromium, zoals Chrome en Electron-apps, tekent Cinnamon geen pencursor. Het programma laat
+  daar de muiscursor met de pen meelopen. Zolang je met de pen drukt, staat die stil.
+- Vensters verslepen met de pen kan na een tijdje misgaan: het venster springt dan weg. Dit lijkt een fout in Cinnamon.
+  Afmelden en weer aanmelden helpt.
+
+Op GNOME gelden de instellingen voor alle programma's; op andere bureaubladen werkt de schermtoewijzing niet. Wil je
+alles gebruiken, kies dan bij het aanmelden de gewone Cinnamon-sessie (X11).
 
 ## Rechten
 
