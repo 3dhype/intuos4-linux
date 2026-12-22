@@ -68,20 +68,22 @@ MENU = [[T('Kopiëren'), 'Control_L+c'], [T('Plakken'), 'Control_L+v'], [T('Opni
         [T('Opslaan'), 'Control_L+s'], [T('Alles selecteren'), 'Control_L+a'], [T('Verwijderen'), 'Delete'],
         [T('Ongedaan maken'), 'Control_L+z'], [T('Knippen'), 'Control_L+x']]
 # [tekst op het schermpje, actie, toetsen of opdracht]
-KNOPPEN = [[T('Instel-lingen'), 'info', ''], [T('Radiaal-menu'), 'menu', ''], [T('Precisie'), 'precisie', ''],
+KNOPPEN = [[':info', 'info', ''], [T('Radiaal-menu'), 'menu', ''], [T('Precisie'), 'precisie', ''],
            [T('Scherm-wissel'), 'scherm', ''], ['Shift', 'toets', 'Shift_L'], ['Ctrl', 'toets', 'Control_L'],
-           ['Alt', 'toets', 'Alt_L'], [T('Pannen'), 'pan', '']]
+           ['Alt', 'toets', 'Alt_L'], [':hand', 'pan', '']]
 # Companion: twee losse knoppen, de cirkel (boven, rechts, onder, links) en weer twee losse knoppen
 KNOPPEN_CINTIQ = [KNOPPEN[0], KNOPPEN[1], [T('Inzoomen'), 'toets', 'Control_L+KP_Add'],
                   [T('Opnieuw'), 'toets', 'Control_L+Shift_L+z'], [T('Uitzoomen'), 'toets', 'Control_L+KP_Subtract'],
                   [T('Ongedaan maken'), 'toets', 'Control_L+z'], ['Ctrl', 'toets', 'Control_L'], KNOPPEN[7]]
 PLEKKEN_CINTIQ = [T('Bovenste knop'), T('Tweede knop'), T('Cirkel boven'), T('Cirkel rechts'), T('Cirkel onder'),
                   T('Cirkel links'), T('Derde knop'), T('Onderste knop')]
-# [soort, omschrijving, standaardtekst op het schermpje]
+# [soort, omschrijving, standaardtekst op het schermpje]; ':naam' is een icoontje uit ICONEN.
+# 'startmenu' is geen eigen soort: het instellenvenster bewaart het als de toets Super_L.
 ACTIES = [['toets', T('Toets(en)…'), ''], ['commando', T('Programma starten…'), T('Start')],
-          ['info', T('Knoppenoverzicht tonen'), T('Instel-lingen')], ['menu', T('Radiaalmenu'), T('Radiaal-menu')],
+          ['startmenu', T('Menu van het bureaublad openen'), ':mint'],
+          ['info', T('Knoppenoverzicht tonen'), ':info'], ['menu', T('Radiaalmenu'), T('Radiaal-menu')],
           ['precisie', T('Precisiestand'), T('Precisie')], ['scherm', T('Schermwissel'), T('Scherm-wissel')],
-          ['muis', T('Pen- of muismodus'), T('Pen / muis')], ['pan', T('Pannen'), T('Pannen')],
+          ['muis', T('Pen- of muismodus'), T('Pen / muis')], ['pan', T('Pannen'), ':hand'],
           ['ring', T('Volgende ringfunctie'), 'Ring'],
           ['w2', T('Middelklik'), T('Middel-klik')], ['w3', T('Rechtsklik'), T('Rechts-klik')],
           ['dubbel', T('Dubbelklik'), T('Dubbel-klik')], ['venster', T('Instellingenvenster openen'), 'Wacom'],
@@ -109,6 +111,7 @@ DRUK = [[0, 75, 25, 100], [0, 50, 50, 100], [0, 25, 75, 100], [0, 0, 100, 100],
         [25, 0, 100, 75], [50, 0, 100, 50], [75, 0, 100, 25]]
 PENLOG = os.path.expanduser('~/.cache/intuos4-pennen.json')     # welke pennen gezien zijn, en welke soort
 STIFTEN = '/usr/share/libwacom/libwacom.stylus'
+SYSTEEM = '/usr/share/cinnamon/cinnamon-settings/cinnamon-settings.py'     # Systeeminstellingen van Cinnamon
 VENSTER = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'instellingen.py')
 # -----------------------------------------------------------------------------
 
@@ -122,7 +125,7 @@ def standaard():
     """De fabrieksinstellingen. knoppen = None betekent: die van alle programma's."""
     knoppen = KNOPPEN_CINTIQ if CINTIQ else KNOPPEN
     return copy.deepcopy({
-        'helderheid': 10, 'linkshandig': None, 'menu': MENU, 'scherm': SCHERM, 'pennen': {},
+        'helderheid': 10, 'linkshandig': None, 'menu': MENU, 'scherm': SCHERM, 'pennen': {}, 'systeem': True,
         'programmas': {k: {'naam': NAMEN[k], 'zoek': k, 'knoppen': knoppen if k == 'standaard' else None,
                            'ring': [list(f) for f in r]} for k, r in RING.items()}})
 
@@ -142,6 +145,7 @@ def laad():
             assert sch['vlak'][2] > sch['vlak'][0] and sch['vlak'][3] > sch['vlak'][1]
         c['linkshandig'] = c.get('linkshandig')
         c['pennen'] = c.get('pennen') or {}
+        c['systeem'] = c.get('systeem') is not False
         for pen in c['pennen'].values():
             assert isinstance(pen['naam'], str) and len(pen['knoppen']) == 2
             assert all(k is None or (len(k) == 2 and k[0] in PEN_ACTIES) for k in pen['knoppen'])
@@ -471,6 +475,238 @@ ICOON_HAND = """
 """
 
 
+# Eigen icoontjes voor de knop die het menu van het bureaublad opent.
+# De logo's van Linux Mint, Tux, Debian en Cinnamon zijn verkleind uit de pictogrammen van Papirus
+# en Numix-Circle (beide GPL-3.0); de merken zelf horen bij hun eigenaars.
+ICOON_BLAD = """
+....................######...
+................####.#...###.
+..............##.....#......#
+............##.......#......#
+..........##.........#...#..#
+..........#....#....#..##...#
+........##.....#....#.#.....#
+.......#.......#....##......#
+.......#.......#...#..####.#.
+......#..#.....#.##.......##.
+.....#...#.....##.........#..
+.....#...#....###.........#..
+....#....#...#...###.....#...
+....#....#..#.......##..#....
+...#.....###............#....
+...#.....##...........##.....
+...#...##..###.......#.......
+...#..#.......##....##.......
+...###............##.........
+...#............##...........
+..#.###.....####.............
+.#....######.................
+.#...........................
+#............................
+"""
+
+ICOON_RASTER = """
+#######..#######..#######
+#.....#..#.....#..#.....#
+#.....#..#.....#..#.....#
+#.....#..#.....#..#.....#
+#.....#..#.....#..#.....#
+#.....#..#.....#..#.....#
+#######..#######..#######
+.........................
+.........................
+#######..#######..#######
+#.....#..#.....#..#.....#
+#.....#..#.....#..#.....#
+#.....#..#.....#..#.....#
+#.....#..#.....#..#.....#
+#.....#..#.....#..#.....#
+#######..#######..#######
+.........................
+.........................
+#######..#######..#######
+#.....#..#.....#..#.....#
+#.....#..#.....#..#.....#
+#.....#..#.....#..#.....#
+#.....#..#.....#..#.....#
+#.....#..#.....#..#.....#
+#######..#######..#######
+"""
+
+ICOON_LIJST = """
+######################
+######################
+######################
+......................
+......................
+......................
+......................
+......................
+######################
+######################
+######################
+......................
+......................
+......................
+......................
+......................
+######################
+######################
+######################
+"""
+
+ICOON_VENSTER = """
+######################..............
+#.......#............#..............
+#.......#............#..............
+#.#####.#..########..#..............
+#.......#............#..............
+#.......#............#..............
+#.......#............#..............
+#.#####.#..########..#..............
+#.......#............#..............
+#.......#............#..............
+#.......#............#..............
+#.#####.#..########..#..............
+#.......#............#..............
+#.......#............#..............
+#.......#............#..............
+#.#####.#..########..#..............
+#.......#............#..............
+#.......#............#..............
+#.......#............#..............
+######################..............
+....................................
+....................................
+####################################
+#####..............................#
+#####..............................#
+####################################
+"""
+
+ICOON_MINT = """
+..........########..........
+........##........##........
+......##............##......
+.....#................#.....
+....#..................#....
+...#.###................#...
+..#..###.................#..
+..#..###....#########....#..
+.#...###...###########....#.
+.#...###..#############...#.
+#....###..###..###..###....#
+#....###..###..###..###....#
+#....###..###..###..###....#
+#....###..###..###..###....#
+#....###..###..###..###....#
+#....###..###..###..###....#
+#....###..###..###..###....#
+#....###............###....#
+.#...####..........####...#.
+.#....################....#.
+..#...################...#..
+..#.....############.....#..
+...#....................#...
+....#..................#....
+.....#................#.....
+......##............##......
+........##........##........
+..........########..........
+"""
+
+ICOON_TUX = """
+..........####..........
+.........######.........
+........########........
+.......##..##..##.......
+.......#.##..##.#.......
+.......#........#.......
+.......#..####..#.......
+.......#.######.#.......
+.......#..####..#.......
+......###..##..###......
+......###......###......
+......###......###......
+.....####......####.....
+....#####......#####....
+....####........####....
+...#####........#####...
+...####..........####...
+...................#....
+...###...........#...#..
+..#####..........#..##..
+.######.........#######.
+.#######........########
+.########.......########
+.########.......#######.
+##########.####.######..
+.#########.####.#####...
+.....#####.####.####....
+.......#...##...........
+"""
+
+ICOON_DEBIAN = """
+.........#########........
+.......##############.....
+.....##################...
+....######.........######.
+...#####.............#####
+..###.................####
+.###...................##.
+.##..........####......###
+###........##..........###
+##.........#............##
+##........#............###
+##........#............##.
+##........#............##.
+##........##..........##..
+##.........##........##...
+##..........###....###....
+###..........#######......
+.###......................
+..##......................
+..###.....................
+...##.....................
+....##....................
+.....##...................
+......###.................
+........###...............
+..........##..............
+"""
+
+ICOON_CINNAMON = """
+..........########..........
+........############........
+......################......
+.....#####........#####.....
+....####............####....
+...####..............####...
+..####................####..
+..###..................###..
+.###....................###.
+.###....................###.
+###..........##..........###
+###.........###....##....###
+###........#####..####...###
+###.......#####..#####...###
+###.......#####.#######..###
+###......#####..########.###
+###.....######.#############
+###....#####################
+.###..#####################.
+.###.######################.
+..########################..
+..########################..
+...######################...
+....####################....
+.....##################.....
+......################......
+........############........
+..........########..........
+"""
+
+
 def icoon(tekening):
     """Een tekening van # en . midden op een schermpje van 64 bij 32."""
     rijen = tekening.split()
@@ -483,21 +719,27 @@ def icoon(tekening):
     return im
 
 
-def icoon_info():
-    return icoon(ICOON_INFO)
+# naam: (omschrijving, tekening). Op een knop staat dan ':naam' in plaats van tekst.
+ICONEN = {'info': (T('Instellingen'), ICOON_INFO), 'hand': (T('Pannen'), ICOON_HAND),
+          'blad': (T('Blad'), ICOON_BLAD), 'raster': (T('Raster'), ICOON_RASTER),
+          'lijst': (T('Lijst'), ICOON_LIJST), 'venster': (T('Menuvenster'), ICOON_VENSTER),
+          'mint': ('Linux Mint', ICOON_MINT), 'tux': ('Tux', ICOON_TUX), 'debian': ('Debian', ICOON_DEBIAN),
+          'cinnamon': ('Cinnamon', ICOON_CINNAMON)}
+# Tot versie 1.9 kreeg een knop een icoontje als de tekst precies deze standaardnaam was.
+OUDE_NAMEN = {T('Instel-lingen'): 'info', T('Pannen'): 'hand'}
 
 
-def icoon_hand():
-    return icoon(ICOON_HAND)
-
-
-ICONEN = {'info': icoon_info, 'pan': icoon_hand}
+def icoon_van(tekst):
+    """De naam van het icoontje op deze knop, of None als er tekst op staat."""
+    if tekst.startswith(':') and tekst[1:] in ICONEN:
+        return tekst[1:]
+    return OUDE_NAMEN.get(tekst)
 
 
 def oled_plaatje(tekst):
-    actie = next((a[0] for a in ACTIES if a[2] == tekst and a[0] in ICONEN), None)
-    if actie:                   # alleen bij de standaardnaam; een eigen tekst blijft tekst
-        return ICONEN[actie]()
+    naam = icoon_van(tekst)
+    if naam:
+        return icoon(ICONEN[naam][1])
     im = Image.new('L', (64, 32), 0)
     dr = ImageDraw.Draw(im)
     dr.fontmode = '1'           # geen vervaging, dus scherpe lijnen van 1 pixel
@@ -533,6 +775,8 @@ def toetsnaam(combi):
 
 def omschrijving(knop):
     _, actie, waarde = knop
+    if actie == 'toets' and waarde == 'Super_L':
+        return next(a[1] for a in ACTIES if a[0] == 'startmenu')
     if actie == 'toets':
         return toetsnaam(waarde) or T('Niets')
     if actie == 'commando':
@@ -1089,6 +1333,34 @@ class Intuos:
             self.map()
 
 
+def handtekening(map_):
+    """Welke programmabestanden er zijn en wanneer ze veranderd zijn."""
+    return sorted((f, os.stat(f).st_mtime_ns) for f in glob.glob(os.path.join(map_, '*.py')))
+
+
+def bewaak_update(doe, map_=None, wacht=3000):
+    """Roept doe() aan als de programmabestanden veranderen, bijvoorbeeld na een update van
+    het pakket. Wacht eerst tot er een tijdje niets meer verandert: dpkg zet de bestanden één
+    voor één neer. Geeft de bewaker terug; die moet blijven bestaan."""
+    map_ = map_ or os.path.dirname(os.path.abspath(__file__))
+    begin = handtekening(map_)
+    klok = []
+
+    def kijk():
+        klok.clear()
+        if handtekening(map_) != begin and os.path.exists(os.path.join(map_, 'intuos4.py')):
+            doe()
+        return False
+
+    def veranderd(*_):
+        if klok:
+            GLib.source_remove(klok.pop())
+        klok.append(GLib.timeout_add(wacht, kijk))
+    m = Gio.File.new_for_path(map_).monitor_directory(Gio.FileMonitorFlags.NONE, None)
+    m.connect('changed', veranderd)
+    return m
+
+
 def main():
     slot = open(os.path.join(os.environ.get('XDG_RUNTIME_DIR', '/tmp'), 'intuos4.lock'), 'w')
     try:
@@ -1102,6 +1374,12 @@ def main():
     def stop():
         t.opruimen()
         Gtk.main_quit()
+    def bijgewerkt():
+        print(T('programma bijgewerkt, opnieuw starten'), flush=True)
+        t.opruimen()
+        # het slot gaat vanzelf open: Python opent bestanden met close-on-exec
+        os.execv(sys.executable, [sys.executable, '-u', os.path.abspath(__file__)] + sys.argv[1:])
+    bewaker = bewaak_update(bijgewerkt)   # noqa: F841  (moet blijven bestaan)
     GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGHUP, t.herstel)
     for s in (signal.SIGTERM, signal.SIGINT):
         GLib.unix_signal_add(GLib.PRIORITY_HIGH, s, stop)

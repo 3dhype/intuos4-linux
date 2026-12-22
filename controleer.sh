@@ -10,7 +10,7 @@ doe() {
     if "$@" >"$L/$n.log" 2>&1 </dev/null; then goed=$((goed + 1))
     else mis=$((mis + 1)); echo "MISLUKT $n"; grep -E '^(FAIL|ERROR|E:)|Error' "$L/$n.log" | head -5; tail -3 "$L/$n.log" | sed 's/^/  | /'; fi
 }
-bron() { for f in src/*.py; do python3 -c "import ast,sys; ast.parse(open(sys.argv[1]).read())" "$f" || return 1; done; }
+bron() { for f in src/*.py pakket/*.py; do python3 -c "import ast,sys; ast.parse(open(sys.argv[1]).read())" "$f" || return 1; done; }
 eigen_paden() { ! grep -rnE "/home/[a-z]+|privaterelay" src pakket README*.md maak-deb.sh; }
 doe syntaxis bron
 doe tests timeout 60 python3 -m unittest discover -s test

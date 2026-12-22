@@ -1,7 +1,7 @@
 #!/bin/sh
 # Bouwt intuos4-linux_<versie>_all.deb in de map uit/
 set -eu
-VERSIE=1.8.14     # ook bijwerken: pakket/changelog en CHANGELOG.md
+VERSIE=1.11.0     # ook bijwerken: pakket/changelog en CHANGELOG.md
 BEHEERDER='3dhype <noreply@example.invalid>'
 cd "$(dirname "$0")"
 D=$(mktemp -d); trap 'rm -rf "$D"' EXIT
@@ -15,6 +15,7 @@ chmod 755 "$D"/usr/bin/*
 install -Dm644 pakket/71-intuos4-linux.rules "$D/usr/lib/udev/rules.d/71-intuos4-linux.rules"
 install -Dm644 pakket/intuos4-linux-autostart.desktop "$D/etc/xdg/autostart/intuos4-linux.desktop"
 install -Dm644 pakket/intuos4-instellingen.desktop "$D/usr/share/applications/intuos4-instellingen.desktop"
+install -Dm644 pakket/cs_intuos4.py "$D/usr/share/cinnamon/cinnamon-settings/modules/cs_intuos4.py"
 install -d "$D/usr/lib/modules-load.d"
 echo uinput > "$D/usr/lib/modules-load.d/intuos4-linux.conf"
 chmod 644 "$D/usr/lib/modules-load.d/intuos4-linux.conf"

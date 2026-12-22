@@ -20,14 +20,28 @@ class Schermpjes(unittest.TestCase):
                     self.assertEqual(len(raw), 1024)
                     self.assertLessEqual({v for b in raw for v in (b & 15, b >> 4)}, {0, 15})
 
-    def test_icoontjes_bij_de_standaardnaam(self):
-        info, pan = (next(a[2] for a in k.ACTIES if a[0] == w) for w in ('info', 'pan'))
-        self.assertEqual(k.oled_plaatje(info).tobytes(), k.icoon_info().tobytes())
-        self.assertEqual(k.oled_plaatje(pan).tobytes(), k.icoon_hand().tobytes())
-        self.assertNotEqual(k.oled_plaatje('Handje').tobytes(), k.icoon_hand().tobytes())
-        for im in (k.icoon_info(), k.icoon_hand()):
+    def test_icoontjes(self):
+        for naam, (_, tekening) in k.ICONEN.items():
+            im = k.oled_plaatje(':' + naam)
+            self.assertEqual(im.tobytes(), k.icoon(tekening).tobytes(), naam)
             self.assertLessEqual(set(im.getdata()), {0, 255})
-            self.assertTrue(any(im.getdata()))
+            self.assertTrue(any(im.getdata()), naam)
+            rijen = tekening.split()
+            self.assertEqual({len(r) for r in rijen}, {len(rijen[0])}, naam)      # rechthoekig
+            self.assertLessEqual((len(rijen[0]), len(rijen)), (64, 32), naam)
+        for a in k.ACTIES:
+            if a[2].startswith(':'):
+                self.assertIn(a[2][1:], k.ICONEN, a)
+        self.assertNotEqual(k.oled_plaatje('Handje').tobytes(), k.oled_plaatje(':hand').tobytes())
+        self.assertIsNone(k.icoon_van(':bestaatniet'))
+
+    def test_oude_standaardnamen_houden_hun_icoontje(self):
+        self.assertEqual(k.icoon_van(k.T('Instel-lingen')), 'info')
+        self.assertEqual(k.icoon_van(k.T('Pannen')), 'hand')
+
+    def test_menuknop_is_de_supertoets(self):
+        self.assertEqual(k.omschrijving([':blad', 'toets', 'Super_L']),
+                         next(a[1] for a in k.ACTIES if a[0] == 'startmenu'))
 
     def test_linkshandig_is_180_graden_gedraaid(self):
         def beeld(raw):
@@ -289,6 +303,37 @@ class Companion(unittest.TestCase):
             self.assertEqual(k.PENNEN, ['Pen stylus', 'Pen eraser'])
             self.assertFalse(k.LINKS)
         self.assertEqual(self.x, [])
+
+
+class Update(unittest.TestCase):
+    """Na een update van het pakket start het achtergrondprogramma zichzelf opnieuw."""
+    def draai(self, verander):
+        map_ = tempfile.TemporaryDirectory()
+        self.addCleanup(map_.cleanup)
+        for n in ('intuos4.py', 'taal.py'):
+            with open(os.path.join(map_.name, n), 'w') as f:
+                f.write('# oud')
+        keer = []
+        lus = GLib.MainLoop()
+        m = k.bewaak_update(lambda: keer.append(1), map_.name, wacht=200)
+        if verander:
+            def schrijf():
+                pad = os.path.join(map_.name, 'intuos4.py')
+                with open(pad, 'w') as f:
+                    f.write('# nieuw')
+                os.utime(pad, ns=(1, 1))
+            GLib.timeout_add(50, schrijf)
+            GLib.timeout_add(80, schrijf)       # dpkg schrijft vaker achter elkaar: toch één keer
+        GLib.timeout_add(1500, lus.quit)
+        lus.run()
+        m.cancel()
+        return keer
+
+    def test_herstart_na_update(self):
+        self.assertEqual(self.draai(True), [1])
+
+    def test_niets_veranderd(self):
+        self.assertEqual(self.draai(False), [])
 
 
 if __name__ == '__main__':

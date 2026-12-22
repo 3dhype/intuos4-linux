@@ -3,8 +3,19 @@
 import os
 
 EN = {
+    'programma bijgewerkt, opnieuw starten': 'program updated, restarting',
+    'Knoppen, ring, pen en scherm van het Wacom-tablet': 'Buttons, ring, pen and screen of the Wacom tablet',
+    'wacom, intuos, cintiq, tablet, pen, ring, knoppen': 'wacom, intuos, cintiq, tablet, pen, ring, buttons',
+    'Tonen in Systeeminstellingen': 'Show in System Settings',
+    'Zet deze instellingen ook als pagina bij Apparatuur in Systeeminstellingen. '
+    'Je ziet het verschil als je Systeeminstellingen opnieuw opent.':
+        'Also adds these settings as a page under Hardware in System Settings. '
+        'You will see the change the next time you open System Settings.',
     # knoppen en schermpjes
-    'Instel-lingen': 'Settings', 'Radiaal-menu': 'Radial menu', 'Precisie': 'Precision',
+    'Instel-lingen': 'Settings', 'Instellingen': 'Settings', 'Blad': 'Leaf', 'Raster': 'Grid', 'Lijst': 'List',
+    'Menuvenster': 'Menu window', 'Menu van het bureaublad openen': 'Open the desktop menu', 'Icoontje': 'Icon',
+    'Kies een icoontje of tekst': 'Choose an icon or text', 'Tekst op het schermpje': 'Text on the display',
+    'Radiaal-menu': 'Radial menu', 'Precisie': 'Precision',
     'Scherm-wissel': 'Display toggle', 'Pannen': 'Pan', 'Pen / muis': 'Pen / mouse', 'Start': 'Run',
     'Middel-klik': 'Middle click', 'Rechts-klik': 'Right click', 'Dubbel-klik': 'Double click',
     # acties

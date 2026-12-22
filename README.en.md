@@ -10,13 +10,16 @@ driver does. It also works on the **Wacom Cintiq Companion** (the first one, DTH
 ## Features
 
 - **Keys:** keystrokes, launching programs, mouse clicks, a radial menu or precision mode, labelled on the OLED displays
-  with text or a Wacom-style icon: an "i" for settings and a hand for panning.
+  with text or an icon. Click the display to choose: Wacom's "i" and hand, a grid, list or menu window, or the
+  Linux Mint, Tux, Debian or Cinnamon logo. The "Open the desktop menu" action presses the Super key.
 - **Touch ring:** four functions, each with its own LED.
 - **Pen:** pressure feel and the two side buttons, separately for each pen. Pick up another pen and it is
   recognised and gets its own settings.
 - **Mapping:** all screens, one screen or part of one; pen or mouse mode; left- or right-handed.
 - **Per application:** presets for Krita, GIMP, Photopea, Inkscape and Blender.
 - **Recovery:** after suspend, user switching and reconnecting.
+- **System Settings:** on Linux Mint and other systems with Cinnamon, you choose whether the settings also appear
+  [in System Settings](#separate-window-or-in-system-settings).
 
 ![Screen settings](afbeeldingen/screen-en.png)
 
@@ -40,7 +43,7 @@ On the Cintiq Companion:
 Download the `.deb` from [Releases](../../releases), then run this in the folder it is in:
 
 ```bash
-sudo apt install ./intuos4-linux_1.8.14_all.deb
+sudo apt install ./intuos4-linux_1.11.0_all.deb
 ```
 
 All you need is an internet connection: `apt` fetches whatever is missing, which on Linux Mint is usually just
@@ -53,6 +56,21 @@ To remove it:
 ```bash
 sudo apt remove intuos4-linux
 ```
+
+## Separate window or in System Settings
+
+The settings are always in the menu as **Wacom settings**. If you use Cinnamon, you can also have them added to your
+computer's System Settings. The **Show in System Settings** checkbox at the bottom of the window controls this:
+
+- **On** (default): "Wacom Intuos4" gets its own page under Hardware, next to Cinnamon's own "Graphics Tablet".
+- **Off**: only the separate window.
+
+Then click **Apply** and reopen System Settings. The choice is per user and does not change how the tablet works.
+
+![The Show in System Settings checkbox](afbeeldingen/system-settings-en.png)
+
+This is meant for Linux Mint, LMDE, Debian and Ubuntu with Cinnamon, and was tested on Linux Mint 22. On other desktops,
+such as GNOME, KDE, Xfce and MATE, the checkbox is not there and you use the separate window.
 
 ## Wayland
 

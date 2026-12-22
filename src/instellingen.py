@@ -537,10 +537,11 @@ class Proefvlak(Gtk.DrawingArea):
         cr.paint()
 
 
-class Instellingen(Gtk.ApplicationWindow):
-    def __init__(self, app):
-        super().__init__(application=app, title='Wacom Cintiq Companion' if kern.CINTIQ else 'Wacom Intuos4', default_width=740)
-        self.set_icon_name('input-tablet')
+class Inhoud(Gtk.Box):
+    """Alle instellingen in één vak: los in een venster (los=True) of als pagina in Systeeminstellingen."""
+    def __init__(self, los=True):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL)
+        self.los = los
         self.cfg, self.prof, self.wacht = kern.laad(), 'standaard', None
         self.toegepast = json.dumps(self.cfg, sort_keys=True)   # zo werkt het tablet nu
         self.bureaus, self.vergeten = {}, set()     # peninstellingen van het bureaublad; pennen die weg mogen
@@ -572,6 +573,12 @@ class Instellingen(Gtk.ApplicationWindow):
         b = Gtk.Button(label=T('Standaard herstellen…'))
         b.connect('clicked', self.herstel)
         onder.pack_start(b, False, False, 0)
+        self.systeem = Gtk.CheckButton(label=T('Tonen in Systeeminstellingen'), no_show_all=True,
+                                       visible=os.path.exists(kern.SYSTEEM))
+        self.systeem.set_tooltip_text(T('Zet deze instellingen ook als pagina bij Apparatuur in Systeeminstellingen. '
+                                        'Je ziet het verschil als je Systeeminstellingen opnieuw opent.'))
+        self.systeem.connect('toggled', self.systeem_om)
+        onder.pack_start(self.systeem, False, False, 8)
         self.stand = Gtk.Label()
         self.stand.get_style_context().add_class('dim-label')
         onder.pack_start(self.stand, False, False, 8)
@@ -579,18 +586,22 @@ class Instellingen(Gtk.ApplicationWindow):
         self.toepas.get_style_context().add_class('suggested-action')
         self.toepas.connect('clicked', lambda _: self.bewaar())
         onder.pack_end(self.toepas, False, False, 0)
-        b = Gtk.Button(label=T('Sluiten'))
-        b.connect('clicked', lambda _: self.close())
-        onder.pack_end(b, False, False, 0)
-        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        if los:
+            b = Gtk.Button(label=T('Sluiten'))
+            b.connect('clicked', lambda _: self.get_toplevel().close())
+            onder.pack_end(b, False, False, 0)
         for w, vul in ((hb, False), (self.nb, True), (onder, False)):
-            v.pack_start(w, vul, vul, 0)
-        self.add(v)
-        self.connect('delete-event', lambda *_: not self.mag_dicht())
+            self.pack_start(w, vul, vul, 0)
+        if not los:
+            self.connect('map', self.in_systeem)
+            self.connect('unmap', self.uit_systeem)
         self.vul_profielen()
-        self.show_all()
         if not kern.WAYLAND:
             GLib.timeout_add(300, self.kijk_pen)
+
+    def systeem_om(self, w):
+        self.cfg['systeem'] = w.get_active()
+        self.straks()
 
     # --- toepassen
     def straks(self):
@@ -635,11 +646,28 @@ class Instellingen(Gtk.ApplicationWindow):
             self.vergeten.clear()
         self.kijk_stand()
 
+    def venster(self):
+        """Het venster eromheen, als ouder voor vragen (None zolang er nog geen is)."""
+        t = self.get_toplevel()
+        return t if isinstance(t, Gtk.Window) else None
+
+    def in_systeem(self, *_):
+        """Als pagina in Systeeminstellingen: bij sluiten vragen of wijzigingen toegepast moeten worden."""
+        boven = self.get_toplevel()
+        if getattr(self, 'boven', None) is not boven:
+            self.boven = boven
+            boven.connect('delete-event', lambda *_: self.get_mapped() and not self.mag_dicht())
+
+    def uit_systeem(self, *_):
+        # terug naar het overzicht met wijzigingen die nog niet toegepast zijn
+        if self.boven.get_visible() and self.gewijzigd():
+            GLib.idle_add(lambda: self.mag_dicht() and False)
+
     def mag_dicht(self):
         """Vraagt bij openstaande wijzigingen wat ermee moet. Geeft True als het venster dicht mag."""
         if not self.gewijzigd():
             return True
-        m = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.QUESTION,
+        m = Gtk.MessageDialog(transient_for=self.venster(), modal=True, message_type=Gtk.MessageType.QUESTION,
                               text=T('Wijzigingen toepassen?'),
                               secondary_text=T('Je hebt instellingen veranderd die nog niet zijn toegepast.'))
         m.add_buttons(T('Niet toepassen'), Gtk.ResponseType.NO, T('Annuleren'), Gtk.ResponseType.CANCEL,
@@ -670,6 +698,7 @@ class Instellingen(Gtk.ApplicationWindow):
             self.kies.append(k, kern.NAMEN[k] if k == 'standaard' else p['naam'])
         self.kies.handler_unblock_by_func(self.ander_profiel)
         self.kies.set_active_id(self.prof)
+        self.systeem.set_active(self.cfg['systeem'])
 
     def ander_profiel(self, _):
         self.prof = self.kies.get_active_id() or 'standaard'
@@ -679,7 +708,7 @@ class Instellingen(Gtk.ApplicationWindow):
     def erbij(self, _):
         klassen = {k: k for k in (kern._wl().vensters() if kern.WAYLAND else x_vensters())
                    if k.lower() not in ('nemo-desktop', 'instellingen.py', 'intuos4-instellingen')}
-        dlg = Gtk.Dialog(title=T('Programma toevoegen'), transient_for=self, modal=True)
+        dlg = Gtk.Dialog(title=T('Programma toevoegen'), transient_for=self.venster(), modal=True)
         dlg.add_buttons(T('Annuleren'), Gtk.ResponseType.CANCEL, T('Toevoegen'), Gtk.ResponseType.OK)
         dlg.set_default_response(Gtk.ResponseType.OK)
         dlg.get_widget_for_response(Gtk.ResponseType.OK).get_style_context().add_class('suggested-action')
@@ -710,7 +739,7 @@ class Instellingen(Gtk.ApplicationWindow):
 
     def vraag(self, tekst, ja, uitleg=None):
         """Vraagt bevestiging voor iets dat niet terug te draaien is."""
-        m = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.WARNING, text=tekst,
+        m = Gtk.MessageDialog(transient_for=self.venster(), modal=True, message_type=Gtk.MessageType.WARNING, text=tekst,
                               secondary_text=uitleg)
         m.add_buttons(T('Annuleren'), Gtk.ResponseType.CANCEL, ja, Gtk.ResponseType.OK)
         m.set_default_response(Gtk.ResponseType.CANCEL)
@@ -788,7 +817,7 @@ class Instellingen(Gtk.ApplicationWindow):
         b = Gtk.Button(label=kern.toetsnaam(waarde) or T('Kies toetsen…'))
 
         def klik(_):
-            c = Opnemer.vraag(self)
+            c = Opnemer.vraag(self.venster())
             if c:
                 b.set_label(kern.toetsnaam(c))
                 klaar(c)
@@ -848,24 +877,64 @@ class Instellingen(Gtk.ApplicationWindow):
     def knoprij(self, g, rij, k, plek=None):
         """Eén knop. plek: naam van de knop, voor een tablet zonder schermpjes."""
         im = Gtk.Image.new_from_pixbuf(plaatje(k[0], 68, 36))
-        tekst = Gtk.Entry(text=k[0], width_chars=14, max_length=24, valign=Gtk.Align.CENTER,
-                          tooltip_text=T('Na een streepje of spatie mag de tekst naar de tweede regel'))
+        kies = Gtk.MenuButton(image=im, relief=Gtk.ReliefStyle.NONE, valign=Gtk.Align.CENTER,
+                              tooltip_text=T('Kies een icoontje of tekst'))
+        tekst = Gtk.Entry(width_chars=14, max_length=24, valign=Gtk.Align.CENTER)
         actie = Gtk.ComboBoxText(valign=Gtk.Align.CENTER)
         for soort, oms, _ in kern.acties():
             actie.append(soort, oms)
-        actie.set_active_id(k[1])
+        actie.set_active_id('startmenu' if k[1:] == ['toets', 'Super_L'] else k[1])
         extra = Gtk.Box(valign=Gtk.Align.CENTER)
         self.extra.add_widget(extra)
+        stil = []      # zolang hier de tekst gezet wordt, is het geen typen
+
+        def toon():
+            """Tekstvak en schermpje volgen k[0]. Bij een icoontje staat zijn naam grijs in het tekstvak."""
+            naam = kern.icoon_van(k[0])
+            stil.append(1)
+            tekst.set_text(kern.ICONEN[naam][0] if naam else k[0])
+            stil.pop()
+            tekst.set_sensitive(not naam)
+            tekst.set_tooltip_text(T('Icoontje') if naam else
+                                   T('Na een streepje of spatie mag de tekst naar de tweede regel'))
+            im.set_from_pixbuf(plaatje(k[0], 68, 36))
+
+        def zet_tekst(t):
+            k[0] = t
+            toon()
+            self.straks()
+
+        # lijstje om uit te kiezen: tekst of een van de icoontjes
+        pop = Gtk.Popover()
+        lijst = Gtk.Grid(column_spacing=4, row_spacing=4, margin=8)
+        b = Gtk.Button(label=T('Tekst'), tooltip_text=T('Tekst op het schermpje'))
+        lijst.attach(b, 0, 0, 1, 1)
+
+        def naar_tekst(_):
+            pop.popdown()
+            naam = kern.icoon_van(k[0])
+            if naam:
+                zet_tekst(kern.ICONEN[naam][0])
+            tekst.grab_focus()
+        b.connect('clicked', naar_tekst)
+        for n, (naam, _) in enumerate(kern.ICONEN.items()):
+            b = Gtk.Button(image=Gtk.Image.new_from_pixbuf(plaatje(':' + naam, 68, 36)),
+                           tooltip_text=kern.ICONEN[naam][0], relief=Gtk.ReliefStyle.NONE)
+            b.connect('clicked', lambda _, naam=naam: (pop.popdown(), zet_tekst(':' + naam)))
+            lijst.attach(b, (n + 1) % 4, (n + 1) // 4, 1, 1)
+        lijst.show_all()
+        pop.add(lijst)
+        kies.set_popover(pop)
 
         def zet_extra():
             for w in extra.get_children():
                 w.destroy()
-            if k[1] == 'toets':
+            if k[1] == 'toets' and actie.get_active_id() != 'startmenu':
                 def nieuw(c):
                     oud = kern.toetsnaam(k[2]).replace(' ', '')
                     k[2] = c
-                    if tekst.get_text() in ('', oud):
-                        tekst.set_text(kern.toetsnaam(c).replace(' ', ''))
+                    if not kern.icoon_van(k[0]) and k[0] in ('', oud):
+                        zet_tekst(kern.toetsnaam(c).replace(' ', ''))
                     self.straks()
                 extra.pack_start(self.toetsknop(k[2], nieuw), True, True, 0)
             elif k[1] == 'commando':
@@ -875,20 +944,24 @@ class Instellingen(Gtk.ApplicationWindow):
             extra.show_all()
 
         def ander(c):
-            k[1], k[2] = c.get_active_id(), ''
-            tekst.set_text(next(a[2] for a in kern.ACTIES if a[0] == k[1]))
+            soort = c.get_active_id()
+            # het menu van het bureaublad is gewoon de Super-toets
+            k[1], k[2] = ('toets', 'Super_L') if soort == 'startmenu' else (soort, '')
+            zet_tekst(next(a[2] for a in kern.ACTIES if a[0] == soort))
             zet_extra()
-            self.straks()
 
         def getypt(e):
+            if stil:
+                return
             k[0] = e.get_text()
             im.set_from_pixbuf(plaatje(k[0], 68, 36))
             self.straks()
         actie.connect('changed', ander)
         tekst.connect('changed', getypt)
         self.acties.add_widget(actie)
+        toon()
         zet_extra()
-        for x, w in enumerate((Gtk.Label(label=plek, xalign=0), actie, extra) if plek else (im, tekst, actie, extra)):
+        for x, w in enumerate((Gtk.Label(label=plek, xalign=0), actie, extra) if plek else (kies, tekst, actie, extra)):
             g.attach(w, x, rij, 1, 1)
 
     def p_ring(self):
@@ -1092,6 +1165,8 @@ class Instellingen(Gtk.ApplicationWindow):
     # --- pen
     def kijk_pen(self):
         """Kiest vanzelf de pen die bij het tablet komt."""
+        if not self.get_mapped():
+            return True     # in Systeeminstellingen op een andere pagina
         stand = self.lees_pen(False)
         if stand is False:
             return False
@@ -1290,6 +1365,16 @@ class Instellingen(Gtk.ApplicationWindow):
             b.set_size_request(130, -1)
             g.attach(b, x + 2, rij, 1, 1)
         return self.pagina(s)
+
+
+class Instellingen(Gtk.ApplicationWindow):
+    def __init__(self, app):
+        super().__init__(application=app, title='Wacom Cintiq Companion' if kern.CINTIQ else 'Wacom Intuos4', default_width=740)
+        self.set_icon_name('input-tablet')
+        self.inhoud = Inhoud()
+        self.add(self.inhoud)
+        self.connect('delete-event', lambda *_: not self.inhoud.mag_dicht())
+        self.show_all()
 
 
 class App(Gtk.Application):

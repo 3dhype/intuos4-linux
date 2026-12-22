@@ -59,10 +59,10 @@ class Toepassen(unittest.TestCase):
             p = mock.patch.object(n.kern, naam, pad)
             p.start()
             self.addCleanup(p.stop)
-        p = mock.patch.object(n.Instellingen, 'lees_pen', lambda *_: None)
+        p = mock.patch.object(n.Inhoud, 'lees_pen', lambda *_: None)
         p.start()
         self.addCleanup(p.stop)
-        self.w = n.Instellingen(None)
+        self.w = n.Inhoud()
         self.addCleanup(self.w.destroy)
         self.w.pen = None
         self.w.kies_pen(self.PEN)
@@ -81,6 +81,27 @@ class Toepassen(unittest.TestCase):
         w.toepas.clicked()
         self.assertEqual(self.opgeslagen()['helderheid'], 3)
         self.assertFalse(w.toepas.get_sensitive())
+
+    def test_keuze_systeeminstellingen(self):
+        """Het vinkje bepaalt of Cinnamon de pagina laat zien."""
+        import importlib.util
+        pad = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'pakket', 'cs_intuos4.py')
+        spec = importlib.util.spec_from_file_location('cs_intuos4', pad)
+        cs = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cs)
+        cs.CONFIG = self.n.kern.CONFIG
+        toont = lambda: cs.Module._loadCheck(None)
+        self.assertTrue(self.w.systeem.get_active())
+        self.assertTrue(toont())
+        for aan in (False, True):
+            self.w.systeem.set_active(aan)
+            self.assertNotEqual(toont(), aan)       # wacht op Toepassen
+            self.w.bewaar()
+            self.assertEqual(toont(), aan)
+            self.assertEqual(self.n.kern.laad()['systeem'], aan)
+        with open(cs.CONFIG, 'w') as f:
+            f.write('{kapot')
+        self.assertTrue(toont())
 
     def test_terugdraaien_is_geen_wijziging(self):
         oud = self.w.cfg['helderheid']

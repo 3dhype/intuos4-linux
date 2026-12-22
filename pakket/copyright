@@ -4,6 +4,10 @@ Upstream-Name: intuos4-linux
 Files: *
 Copyright: 2026 3dhype
 License: GPL-3+
+Comment: The Linux Mint, Tux, Debian and Cinnamon icons for the OLED displays
+ in intuos4.py are scaled down from the Papirus and Numix-Circle icon themes
+ (GPL-3.0). Tux was originally drawn by Larry Ewing with The GIMP. The names
+ and logos are trademarks of their respective owners.
 
 License: GPL-3+
  This program is free software: you can redistribute it and/or modify it

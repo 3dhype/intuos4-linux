@@ -12,6 +12,7 @@ import intuos4 as k
 from PIL import ImageFont
 f = ImageFont.truetype(k.FONT, k.LETTER)
 for t in [b[0] for b in k.KNOPPEN] + [a[2] for a in k.ACTIES]:
+    if t.startswith(':'): continue
     b = max(f.getlength(r) for r in k.breek(t, f.getlength).split(chr(10)))
     print('%s|%d' % (t, b))
 """
@@ -20,7 +21,7 @@ for t in [b[0] for b in k.KNOPPEN] + [a[2] for a in k.ACTIES]:
 class Taal(unittest.TestCase):
     def test_elke_tekst_is_vertaald(self):
         gebruikt = set()
-        for p in glob.glob(SRC + '/*.py'):
+        for p in glob.glob(SRC + '/*.py') + glob.glob(SRC + '/../pakket/*.py'):
             for n in ast.walk(ast.parse(open(p).read())):
                 if isinstance(n, ast.Call) and getattr(n.func, 'id', '') == 'T' and isinstance(n.args[0], ast.Constant):
                     gebruikt.add(n.args[0].value)
@@ -41,7 +42,7 @@ class Taal(unittest.TestCase):
         for t in ('nl', 'en'):
             r = subprocess.run([sys.executable, '-c', PROEF], cwd=SRC, env={**os.environ, 'LANGUAGE': t, 'LC_ALL': '',
                                'LANG': 'en_US.UTF-8'}, capture_output=True, text=True, check=True).stdout
-            self.assertIn('Settings' if t == 'en' else 'Instel-lingen', r)
+            self.assertIn('Radial menu' if t == 'en' else 'Radiaal-menu', r)
             for regel in r.splitlines():
                 tekst, breedte = regel.rsplit('|', 1)
                 self.assertLessEqual(int(breedte), 64, tekst)

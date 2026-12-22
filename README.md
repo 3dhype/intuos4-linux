@@ -10,13 +10,17 @@ de **Wacom Cintiq Companion** (de eerste, DTH-W1300).
 ## Wat het kan
 
 - **Knoppen:** toetsen, programma's starten, muisklikken, een radiaalmenu of de precisiestand. Op de OLED-schermpjes
-  staat de tekst, of een icoontje zoals bij Wacom: een i voor de instellingen en een handje voor pannen.
+  staat de tekst of een icoontje. Klik op het schermpje om te kiezen: de i en het handje van Wacom, een raster,
+  lijst of menuvenster, of het logo van Linux Mint, Tux, Debian of Cinnamon. De actie "Menu van het bureaublad
+  openen" drukt de Super-toets in.
 - **Ring:** vier functies, elk met zijn eigen ledje.
 - **Pen:** drukgevoeligheid en de twee penknoppen, apart voor elke pen. Pak je een andere pen, dan herkent
   het programma hem en gelden zijn eigen instellingen.
 - **Scherm:** alle schermen, één scherm of een deel; pen- of muismodus; links- of rechtshandig.
 - **Per programma:** met voorinstellingen voor Krita, GIMP, Photopea, Inkscape en Blender.
 - **Herstel:** na slaapstand, wisselen van gebruiker en opnieuw aansluiten.
+- **Systeeminstellingen:** op Linux Mint en andere systemen met Cinnamon kies je zelf of de instellingen ook
+  [in Systeeminstellingen](#los-venster-of-in-systeeminstellingen) staan.
 - **Taal:** Nederlands op een Nederlandse computer, anders Engels.
 
 ![Scherm instellen](afbeeldingen/scherm.png)
@@ -41,7 +45,7 @@ Op de Cintiq Companion:
 Download de `.deb` bij [Releases](../../releases) en installeer hem in de map waar hij staat:
 
 ```bash
-sudo apt install ./intuos4-linux_1.8.14_all.deb
+sudo apt install ./intuos4-linux_1.11.0_all.deb
 ```
 
 Je hebt alleen internet nodig: `apt` haalt zelf op wat ontbreekt, op Linux Mint meestal alleen `python3-evdev`. Een
@@ -54,6 +58,23 @@ Verwijderen:
 ```bash
 sudo apt remove intuos4-linux
 ```
+
+## Los venster of in Systeeminstellingen
+
+De instellingen staan altijd in het menu als **Wacom-instellingen**. Gebruik je Cinnamon, dan kun je ze daarnaast laten
+opnemen in de Systeeminstellingen van je computer. Je kiest dat met het vinkje **Tonen in Systeeminstellingen**
+onderaan het venster:
+
+- **Aan** (standaard): "Wacom Intuos4" is een eigen pagina onder Apparatuur, naast "Grafische tablet" van Cinnamon zelf.
+- **Uit**: alleen het losse venster.
+
+Klik daarna op **Toepassen** en open Systeeminstellingen opnieuw. De keuze geldt per gebruiker en verandert niets aan hoe
+het tablet werkt.
+
+![Het vinkje Tonen in Systeeminstellingen](afbeeldingen/systeeminstellingen.png)
+
+Dit is bedoeld voor Linux Mint, LMDE, Debian en Ubuntu met Cinnamon, en getest op Linux Mint 22. Op andere bureaubladen,
+zoals GNOME, KDE, Xfce en MATE, is het vinkje er niet en gebruik je het losse venster.
 
 ## Wayland
 

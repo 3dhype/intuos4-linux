@@ -1,5 +1,26 @@
 # Wijzigingen
 
+## 1.11.0 (22 december 2026)
+
+- Nieuw vinkje "Tonen in Systeeminstellingen": kies zelf of de instellingen ook als pagina in Systeeminstellingen
+  van Cinnamon staan. Het vinkje is er alleen op computers met Cinnamon
+
+## 1.10.1 (22 december 2026)
+
+- Na een update start het achtergrondprogramma zichzelf opnieuw met de nieuwe versie; uitloggen of
+  herstarten is niet meer nodig
+
+## 1.10.0 (22 december 2026)
+
+- Klik op een schermpje om tekst of een icoontje te kiezen. Nieuw: raster, lijst, menuvenster en de logo's
+  van Linux Mint, Tux, Debian en Cinnamon
+- Nieuwe actie "Menu van het bureaublad openen" (de Super-toets), standaard met het Mint-logo
+- De infoknop heet nu gewoon "Instellingen" in plaats van "Instel-lingen"
+
+## 1.9.1 (21 december 2026)
+
+- Eigen pagina "Wacom Intuos4" in Systeeminstellingen van Cinnamon, onder Hardware
+
 ## 1.8.14 (17 december 2026)
 
 - De letters op de schermpjes zijn weer zoals in 1.8.12
