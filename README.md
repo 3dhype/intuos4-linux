@@ -17,8 +17,8 @@ de **Wacom Cintiq Companion** (de eerste, DTH-W1300).
 - **Pen:** drukgevoeligheid en de twee penknoppen, apart voor elke pen. Pak je een andere pen, dan herkent
   het programma hem en gelden zijn eigen instellingen.
 - **Scherm:** alle schermen, één scherm of een deel; pen- of muismodus; links- of rechtshandig.
-- **Gebaren (alleen Cintiq Companion):** kies per gebaar met twee tot vijf vingers wat het doet. Ze staan uit zolang de
-  pen in de buurt is, of zet ze op **Nooit aan**. Hiervoor zijn Cinnamon en `touchegg` nodig.
+- **Gebaren (alleen Cintiq Companion):** kies [per gebaar](#gebaren-op-de-cintiq-companion) met twee tot vijf vingers
+  wat het doet. Bij de pen staan ze vanzelf uit.
 - **Per programma:** met voorinstellingen voor Krita, GIMP, Photopea, Inkscape en Blender.
 - **Herstel:** na slaapstand, wisselen van gebruiker en opnieuw aansluiten.
 - **Systeeminstellingen:** op Linux Mint en andere systemen met Cinnamon kies je zelf of de instellingen ook
@@ -39,7 +39,7 @@ Op de Cintiq Companion:
 
 - Een Intuos4 M, L, XL of Wireless met kabel. Alleen getest met de L (PTK-840).
 - Of een Cintiq Companion (DTH-W1300), alleen onder X11. Die heeft acht instelbare knoppen, zonder schermpjes en ring.
-- Debian, Ubuntu of Linux Mint. Alleen getest op Linux Mint 22 met Cinnamon.
+- Debian, Ubuntu of Linux Mint. Alleen getest met Cinnamon: de Intuos4 op Linux Mint 22, de Companion op LMDE 7.
 - Onder **X11** werkt alles. Voor **Wayland**: zie hieronder.
 
 ## Installeren
@@ -55,10 +55,30 @@ stuurprogramma van Wacom is niet nodig; het programma gebruikt de Wacom-onderste
 
 Log daarna uit en weer in. De instellingen staan in het menu als **Wacom-instellingen**.
 
+Een nieuwe versie installeer je op dezelfde manier. Heb je al 1.10.1 of nieuwer, dan hoef je daarna niet uit te loggen.
+
 Verwijderen:
 
 ```bash
 sudo apt remove intuos4-linux
+```
+
+## Gebaren op de Cintiq Companion
+
+In het tabblad **Gebaren** kies je wat vegen, knijpen, spreiden en tikken doen, apart voor twee, drie, vier en vijf
+vingers. Bijvoorbeeld van werkblad wisselen, alle vensters tonen, het geluid zachter zetten of een eigen opdracht starten.
+
+![Gebaren van de Companion](afbeeldingen/companion-gebaren.png)
+
+- **Aan, en uit zolang de pen in de buurt is:** bij de pen reageert het scherm niet op je vingers of je hand. Dat komt
+  terug als de pen weg is en je hand van het scherm is.
+- **Nooit aan:** geen gebaren. Met één vinger aanwijzen en tikken blijft gewoon werken.
+
+Klik daarna op **Toepassen**. De gebaren gelden voor alle programma's en zijn dezelfde als die van Cinnamon zelf. Je hebt
+er Cinnamon en `touchegg` voor nodig:
+
+```bash
+sudo apt install touchegg
 ```
 
 ## Los venster of in Systeeminstellingen

@@ -3,7 +3,8 @@
 [Nederlands](README.md) · **English**
 
 Makes the ExpressKeys, touch ring and OLED key displays of the **Wacom Intuos4** work on Linux, much like the Windows
-driver does. It also works on the **Wacom Cintiq Companion** (the first one, DTH-W1300). The program is in Dutch on Dutch systems and in English everywhere else.
+driver does. It also works on the **Wacom Cintiq Companion** (the first one, DTH-W1300). The program
+is in Dutch on Dutch systems and in English everywhere else.
 
 ![Key settings](afbeeldingen/keys-icons-en.png)
 
@@ -16,8 +17,8 @@ driver does. It also works on the **Wacom Cintiq Companion** (the first one, DTH
 - **Pen:** pressure feel and the two side buttons, separately for each pen. Pick up another pen and it is
   recognised and gets its own settings.
 - **Mapping:** all screens, one screen or part of one; pen or mouse mode; left- or right-handed.
-- **Gestures (Cintiq Companion only):** choose what each gesture with two to five fingers does. They are off while the
-  pen is near, or set them to **Never on**. This needs Cinnamon and `touchegg`.
+- **Gestures (Cintiq Companion only):** choose what [each gesture](#gestures-on-the-cintiq-companion) with two to five
+  fingers does. They turn off by themselves near the pen.
 - **Per application:** presets for Krita, GIMP, Photopea, Inkscape and Blender.
 - **Recovery:** after suspend, user switching and reconnecting.
 - **System Settings:** on Linux Mint and other systems with Cinnamon, you choose whether the settings also appear
@@ -37,7 +38,7 @@ On the Cintiq Companion:
 
 - An Intuos4 M, L, XL, or Wireless over USB. Only tested with the L (PTK-840).
 - Or a Cintiq Companion (DTH-W1300), on X11 only. It has eight configurable buttons, no displays and no ring.
-- Debian, Ubuntu or Linux Mint. Only tested on Linux Mint 22 with Cinnamon.
+- Debian, Ubuntu or Linux Mint. Only tested with Cinnamon: the Intuos4 on Linux Mint 22, the Companion on LMDE 7.
 - Everything works on **X11**. For **Wayland**, see below.
 
 ## Install
@@ -53,10 +54,30 @@ All you need is an internet connection: `apt` fetches whatever is missing, which
 
 Log out and back in. The settings are in the menu as **Wacom settings**.
 
+Install a new version the same way. If you already have 1.10.1 or newer, there is no need to log out afterwards.
+
 To remove it:
 
 ```bash
 sudo apt remove intuos4-linux
+```
+
+## Gestures on the Cintiq Companion
+
+In the **Gestures** tab you choose what swiping, pinching in or out and tapping do, separately for two, three, four and
+five fingers. For example: switch workspaces, show all windows, turn the volume down or run a command of your own.
+
+![Companion gestures](afbeeldingen/companion-gestures-en.png)
+
+- **On, and off while the pen is near:** near the pen, the screen ignores your fingers and hand. Touch returns once the
+  pen is away and your hand is off the screen.
+- **Never on:** no gestures. Pointing and tapping with one finger keeps working.
+
+Then click **Apply**. The gestures apply to all programs and are the same ones Cinnamon itself uses. They need Cinnamon
+and `touchegg`:
+
+```bash
+sudo apt install touchegg
 ```
 
 ## Separate window or in System Settings
