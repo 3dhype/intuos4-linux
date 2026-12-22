@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Instellingenvenster voor de Wacom Intuos4 en Cintiq Companion. Wijzigingen werken na Toepassen."""
-import json, math, os, sys, time
+import gettext, json, math, os, sys, time
 import cairo
 sys.dont_write_bytecode = True
 import intuos4 as kern
@@ -19,6 +19,24 @@ RINGKEUZES = [[T('Scrollen'), 'w4', 'w5', 2], [T('Zoomen (Ctrl + wiel)'), 'Contr
               [T('Ongedaan / opnieuw (Ctrl + Y)'), 'Control_L+z', 'Control_L+y', 6],
               [T('Ongedaan / opnieuw (Ctrl + Shift + Z)'), 'Control_L+z', 'Control_L+Shift_L+z', 6],
               [T('Canvas draaien (4 en 6)'), '4', '6', 3], [T('Beeld draaien (cijferblok)'), 'KP_4', 'KP_6', 3]]
+# Gebaren van Cinnamon (zie cs_gestures.py daar); de namen komen uit de vertaling van Cinnamon zelf
+GEBAAR_ACTIES = [('', 'Disabled'), ('WORKSPACE_NEXT', 'Switch to right workspace'),
+                 ('WORKSPACE_PREVIOUS', 'Switch to left workspace'),
+                 ('TOGGLE_EXPO', 'Show the workspace selector (Expo)'),
+                 ('TOGGLE_OVERVIEW', 'Show the window selector (Scale)'), ('TOGGLE_DESKTOP', 'Show desktop'),
+                 ('MINIMIZE', 'Minimize window'), ('MAXIMIZE', 'Maximize window'), ('CLOSE', 'Close window'),
+                 ('FULLSCREEN', 'Make window fullscreen'), ('UNFULLSCREEN', 'Exit window fullscreen'),
+                 ('WINDOW_WORKSPACE_NEXT', 'Move window to right workspace'),
+                 ('WINDOW_WORKSPACE_PREVIOUS', 'Move window to left workspace'),
+                 ('PUSH_TILE_UP', 'Push tile up'), ('PUSH_TILE_DOWN', 'Push tile down'),
+                 ('PUSH_TILE_LEFT', 'Push tile left'), ('PUSH_TILE_RIGHT', 'Push tile right'),
+                 ('VOLUME_UP', 'Volume up'), ('VOLUME_DOWN', 'Volume down'), ('TOGGLE_MUTE', 'Volume mute'),
+                 ('MEDIA_PLAY_PAUSE', 'Toggle Play / Pause'), ('MEDIA_NEXT', 'Next track'),
+                 ('MEDIA_PREVIOUS', 'Previous track'), ('ZOOM_IN', 'Zoom desktop in'),
+                 ('ZOOM_OUT', 'Zoom desktop out'), ('EXEC', 'Run a command')]
+GEBAAR_SOORTEN = [('swipe-left', T('Veeg naar links')), ('swipe-right', T('Veeg naar rechts')),
+                  ('swipe-up', T('Veeg omhoog')), ('swipe-down', T('Veeg omlaag')),
+                  ('pinch-in', T('Knijp naar elkaar')), ('pinch-out', T('Spreid uit elkaar')), ('tap', T('Tik'))]
 MODS = {'Control_R': 'Control_L', 'Shift_R': 'Shift_L', 'Alt_R': 'Alt_L', 'Super_R': 'Super_L', 'Meta_L': 'Alt_L',
         'Control_L': 'Control_L', 'Shift_L': 'Shift_L', 'Alt_L': 'Alt_L', 'Super_L': 'Super_L'}
 VOLG = ['Control_L', 'Shift_L', 'Alt_L', 'Super_L']
@@ -545,6 +563,9 @@ class Inhoud(Gtk.Box):
         self.cfg, self.prof, self.wacht = kern.laad(), 'standaard', None
         self.toegepast = json.dumps(self.cfg, sort_keys=True)   # zo werkt het tablet nu
         self.bureaus, self.vergeten = {}, set()     # peninstellingen van het bureaublad; pennen die weg mogen
+        self.gebaren, self.vingers = kern.gebaren(), 3
+        if self.gebaren:
+            self.gebaren.delay()
         self.pen, self.pen_x = None, None       # gekozen pen; X-verbinding om te zien welke pen er is
         kern.vind_tablet(self.cfg['linkshandig'])
         # vaste breedtes, zodat dezelfde soort kolom op elk tabblad even breed is
@@ -563,11 +584,11 @@ class Inhoud(Gtk.Box):
         self.min = b
         self.nb = Gtk.Notebook(margin_start=12, margin_end=12)
         self.paden = []
-        for naam in (T('Knoppen'), 'Ring', 'Pen', T('Scherm'), T('Radiaalmenu')):
+        for naam in (T('Knoppen'), 'Ring', 'Pen', T('Scherm'), T('Radiaalmenu'), T('Gebaren')):
             vak = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, propagate_natural_height=True,
                                      max_content_height=760)
             self.paden.append(vak)
-            if not (kern.CINTIQ and naam == 'Ring'):
+            if not (kern.CINTIQ and naam == 'Ring' or naam == T('Gebaren') and not self.gebaren):
                 self.nb.append_page(vak, Gtk.Label(label=naam))
         onder = Gtk.Box(spacing=8, margin=10)
         b = Gtk.Button(label=T('Standaard herstellen…'))
@@ -619,8 +640,8 @@ class Inhoud(Gtk.Box):
     def gewijzigd(self):
         if self.vergeten or json.dumps(self.cfg, sort_keys=True) != self.toegepast:
             return True
-        for serie, b in self.bureaus.items():
-            nu = kern.pen_bureaublad(serie)
+        for b, nu in [(b, kern.pen_bureaublad(serie)) for serie, b in self.bureaus.items()] + (
+                [(self.gebaren, kern.gebaren())] if self.gebaren else []):
             if any(b.get_value(k) != nu.get_value(k) for k in b.props.settings_schema.list_keys()):
                 return True
         return False
@@ -632,7 +653,7 @@ class Inhoud(Gtk.Box):
             json.dump(self.cfg, f, indent=1, ensure_ascii=False)
         os.replace(tmp, kern.CONFIG)
         self.toegepast = json.dumps(self.cfg, sort_keys=True)
-        for b in self.bureaus.values():
+        for b in list(self.bureaus.values()) + [self.gebaren] * bool(self.gebaren):
             b.apply()
         Gio.Settings.sync()
         if self.vergeten:
@@ -776,7 +797,7 @@ class Inhoud(Gtk.Box):
         kind = vak.get_child()
         if kind:
             kind.destroy()
-        vak.add((self.p_knoppen, self.p_ring, self.p_pen, self.p_scherm, self.p_menu)[i]())
+        vak.add((self.p_knoppen, self.p_ring, self.p_pen, self.p_scherm, self.p_menu, self.p_gebaren)[i]())
         vak.show_all()
         GLib.idle_add(vak.get_vadjustment().set_value, schuif)
         return False
@@ -1365,6 +1386,72 @@ class Inhoud(Gtk.Box):
             b.set_size_request(130, -1)
             g.attach(b, x + 2, rij, 1, 1)
         return self.pagina(s)
+
+
+    # --- gebaren
+    def p_gebaren(self):
+        """Gebaren met de vingers op de Companion. Cinnamon bewaart ze en voert ze uit."""
+        b = self.gebaren
+        if not b:
+            return self.pagina()
+        aan = b.get_boolean('enabled')
+        s1, g1 = self.sectie(None, T('Gebaren met twee tot vijf vingers op het scherm. Ze gelden voor alle programma\'s.'))
+        c = Gtk.ComboBoxText(halign=Gtk.Align.START)
+        c.append('aan', T('Aan, en uit zolang de pen in de buurt is'))
+        c.append('nooit', T('Nooit aan'))
+        c.set_active_id('aan' if aan else 'nooit')
+        c.connect('changed', lambda c: c.get_active_id() and (
+            b.set_boolean('enabled', c.get_active_id() == 'aan'), self.straks(), GLib.idle_add(self.vul_vak, 5)))
+        self.regel(g1, 0, T('Gebaren'), c)
+        if not GLib.find_program_in_path('touchegg'):
+            uitleg = T('Hiervoor is het pakket touchegg nodig. Installeer het met Programmabeheer.')
+        elif aan:
+            uitleg = T('Bij de pen reageert het scherm niet op je vingers of je hand. Dat komt terug als de pen weg is '
+                       'en je hand van het scherm is.')
+        else:
+            uitleg = T('Met één vinger aanwijzen en tikken blijft gewoon werken.')
+        g1.attach(grijs(uitleg, max_width_chars=60), 1, 1, 1, 1)
+
+        s2, g2 = self.sectie(T('Wat elk gebaar doet'))
+        s2.set_sensitive(aan)
+        v = Gtk.ComboBoxText(halign=Gtk.Align.START)
+        for n in range(2, 6):
+            v.append(str(n), T('%d vingers') % n)
+        v.set_active_id(str(self.vingers))
+        v.connect('changed', lambda v: v.get_active_id() and (
+            setattr(self, 'vingers', int(v.get_active_id())), GLib.idle_add(self.vul_vak, 5)))
+        self.regel(g2, 0, T('Aantal vingers'), v)
+        for rij, (soort, naam) in enumerate(GEBAAR_SOORTEN, 1):
+            self.regel(g2, rij, naam, self.gebaar('%s-%d' % (soort, self.vingers)))
+        return self.pagina(s1, s2)
+
+    def gebaar(self, sleutel):
+        """Keuze voor één gebaar. Cinnamon bewaart 'ACTIE::moment' of 'ACTIE::waarde::moment'."""
+        delen = self.gebaren.get_string(sleutel).split('::')
+        actie, moment = delen[0], delen[-1] if len(delen) > 1 else 'end'
+        waarde = '::'.join(delen[1:-1])
+        rij = Gtk.Box(spacing=8)
+        c = Gtk.ComboBoxText()
+        for i, t in GEBAAR_ACTIES + ([] if actie in dict(GEBAAR_ACTIES) else [(actie, actie)]):
+            c.append(i or 'niets', gettext.dgettext('cinnamon', t))
+        c.set_active_id(actie or 'niets')
+        e = Gtk.Entry(text=waarde if actie == 'EXEC' else '', width_chars=22, no_show_all=True,
+                      visible=actie == 'EXEC', placeholder_text=T('Opdracht'))
+
+        def zet(*_):
+            a = c.get_active_id()
+            if a is None:
+                return
+            e.set_visible(a == 'EXEC')
+            w = e.get_text().strip() if a == 'EXEC' else (waarde if a == actie else '') or '50' if 'ZOOM' in a else ''
+            leeg = a == 'niets' or a == 'EXEC' and not w
+            self.gebaren.set_string(sleutel, '' if leeg else '::'.join([a, w, moment] if w else [a, moment]))
+            self.straks()
+        c.connect('changed', zet)
+        e.connect('changed', zet)
+        rij.pack_start(c, False, False, 0)
+        rij.pack_start(e, False, False, 0)
+        return rij
 
 
 class Instellingen(Gtk.ApplicationWindow):

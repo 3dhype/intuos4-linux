@@ -1,5 +1,11 @@
 # Wijzigingen
 
+## 1.12.0 (22 december 2026)
+
+- Cintiq Companion: nieuw tabblad Gebaren. Kies per gebaar met twee tot vijf vingers wat het doet
+- Gebaren en aanraken staan uit zolang de pen in de buurt is en je hand nog op het scherm ligt
+- Gebaren kunnen ook helemaal uit, met "Nooit aan"
+
 ## 1.11.0 (22 december 2026)
 
 - Nieuw vinkje "Tonen in Systeeminstellingen": kies zelf of de instellingen ook als pagina in Systeeminstellingen

@@ -1,3 +1,9 @@
+intuos4-linux (1.12.0) unstable; urgency=low
+
+  * Cintiq Companion: gebaren instellen, uit bij de pen of nooit aan.
+
+ -- 3dhype <noreply@example.invalid>  Tue, 22 Dec 2026 12:00:00 +0100
+
 intuos4-linux (1.11.0) unstable; urgency=low
 
   * Vinkje "Tonen in Systeeminstellingen" om de pagina in Cinnamon aan of uit te zetten.

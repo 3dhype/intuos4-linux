@@ -92,6 +92,21 @@ EN = {
     'De pen werkt op het ingebouwde scherm. Sluit je een tweede scherm aan, dan kun je hier kiezen voor welk scherm '
     'de pen is.':
         'The pen works on the built-in screen. Connect a second screen to choose here which screen the pen uses.',
+    # gebaren op de Companion
+    'aanraakscherm:': 'touchscreen:', 'Gebaren': 'Gestures', 'Nooit aan': 'Never on',
+    'Veeg naar links': 'Swipe left', 'Veeg naar rechts': 'Swipe right', 'Veeg omhoog': 'Swipe up',
+    'Veeg omlaag': 'Swipe down', 'Knijp naar elkaar': 'Pinch in', 'Spreid uit elkaar': 'Pinch out', 'Tik': 'Tap',
+    'Gebaren met twee tot vijf vingers op het scherm. Ze gelden voor alle programma\'s.':
+        'Gestures with two to five fingers on the screen. They apply to all programs.',
+    'Aan, en uit zolang de pen in de buurt is': 'On, and off while the pen is near',
+    'Hiervoor is het pakket touchegg nodig. Installeer het met Programmabeheer.':
+        'This needs the touchegg package. Install it with the Software Manager.',
+    'Bij de pen reageert het scherm niet op je vingers of je hand. Dat komt terug als de pen weg is en je hand van '
+    'het scherm is.':
+        'Near the pen, the screen ignores your fingers and hand. Touch returns once the pen is away and your hand is '
+        'off the screen.',
+    'Met één vinger aanwijzen en tikken blijft gewoon werken.': 'Pointing and tapping with one finger keeps working.',
+    'Opdracht': 'Command', 'Wat elk gebaar doet': 'What each gesture does', '%d vingers': '%d fingers', 'Aantal vingers': 'Number of fingers',
     # indeling
     'Druk op de toets of combinatie': 'Press the key or combination',
     'Voor alleen Shift, Ctrl of Alt: druk die in en laat los.': 'For just Shift, Ctrl or Alt: press it and let go.',

@@ -29,6 +29,8 @@ PENNEN = ['Pen stylus', 'Pen eraser', 'Pen cursor']
 WAYLAND = os.environ.get('XDG_SESSION_TYPE') == 'wayland'
 # Cintiq Companion (DTH-W1300): een computer met ingebouwd pentablet, dus altijd hetzelfde tablet
 COMPANION = '/sys/bus/hid/drivers/wacom/0003:056A:030A.*'
+VINGERS = '/sys/bus/hid/drivers/wacom/0003:056A:030C.*/input/input*/event*'      # het aanraakscherm ervan
+GEBAREN = 'org.cinnamon.gestures'       # Cinnamon voert gebaren zelf uit, met touchegg
 INGEBOUWD = 'LVDS|eDP|DSI'
 CINTIQ = bool(glob.glob(COMPANION))
 VLAK_CINTIQ = [400, 400, 59152, 33448]      # het deel van het tabletvlak dat precies onder het beeld ligt
@@ -302,6 +304,80 @@ def pen_stand(d, apparaat, vorige=False):
         return None
     except Exception:
         return None
+
+
+def gebaren():
+    """De gebareninstellingen van Cinnamon (Gio.Settings), of None als die er niet zijn."""
+    bron = Gio.SettingsSchemaSource.get_default()
+    return Gio.Settings.new(GEBAREN) if CINTIQ and bron and bron.lookup(GEBAREN, True) else None
+
+
+class Vingerrust:
+    """Zet aanraken en gebaren op de Companion stil zolang de pen in de buurt is.
+
+    De kernel negeert vingers al bij de pen, maar laat ze weer toe zodra de pen weg is, ook als je hand nog ligt.
+    Daarom houdt dit het aanraakscherm vast (EVIOCGRAB) tot de pen even weg is en er niets meer op het scherm ligt.
+    Vastpakken en loslaten gebeurt alleen zonder vingers op het scherm, anders blijft een aanraking hangen.
+    Stopt het programma, dan laat de kernel het aanraakscherm vanzelf los."""
+    NA = .6         # seconden rust nadat de pen weg is
+
+    def __init__(self, open_=None, klok=time.monotonic):
+        self.open, self.klok = open_ or self.zoek, klok
+        self.app, self.vast, self.pen, self.aan, self.eind, self.loopt = None, False, False, False, 0, None
+
+    @staticmethod
+    def zoek():
+        import evdev
+        pad = next(iter(glob.glob(VINGERS)), None)
+        return evdev.InputDevice('/dev/input/' + os.path.basename(pad)) if pad else None
+
+    def zet(self, aan, pen):
+        """aan: gebaren zijn in gebruik; pen: er is nu een pen in de buurt."""
+        if self.pen and not pen:
+            self.eind = self.klok() + self.NA
+        self.aan, self.pen = aan, pen
+        if not aan:
+            self.los()
+        elif not self.loopt and self.kijk():
+            self.loopt = GLib.timeout_add(50, self.tik)
+
+    def tik(self):
+        if self.kijk():
+            return True
+        self.loopt = None
+        return False
+
+    def kijk(self):
+        """Eén stap; geeft True zolang er nog iets te doen is."""
+        if not self.aan:
+            return False
+        nodig = self.pen or self.klok() < self.eind
+        if nodig == self.vast:
+            return self.vast and not self.pen
+        try:
+            self.app = self.app or self.open()
+            if self.app is None:
+                return False
+            if not self.app.active_keys():      # niets op het scherm
+                if nodig:
+                    self.app.grab()
+                    self.vast = True
+                else:
+                    self.los()
+        except OSError as e:
+            print(T('aanraakscherm:'), e, flush=True)
+            self.los()
+            return False
+        return self.vast != self.pen
+
+    def los(self):
+        """Laat het aanraakscherm los."""
+        if self.app is not None:
+            try:
+                self.app.close()        # laat ook los wat vastgehouden werd
+            except OSError:
+                pass
+        self.app, self.vast = None, False
 
 
 def pen_apparaat(d, naam):
@@ -905,6 +981,9 @@ class Intuos:
         self.modus = {}             # ringfunctie per programma
         self.stap, self.neer, self.pad = 0, 0, None
         self.melding, self.menu = Melding(), Radiaal(self.stuur)
+        self.rust, self.gebaren, self.pen_ids = Vingerrust(), gebaren(), []
+        if self.gebaren:
+            self.gebaren.connect('changed::enabled', lambda *_: self.pen_dichtbij())
         self.open_invoer()
         GLib.timeout_add_seconds(2, self.bewaak)
         self.volg_sessie()
@@ -938,13 +1017,22 @@ class Intuos:
             xset('Pad pad', 'AbsWheelDown', 'key XF86LaunchB')
         xset('Pen stylus', 'Button', 1, 'button +1')
         self.pen_id = pen_apparaat(self.d, NAAM + 'Pen stylus')
-        if self.pen_id is not None:
-            self.root.xinput_select_events([(self.pen_id, xinput.PropertyEventMask)])
+        gum = pen_apparaat(self.d, NAAM + 'Pen eraser') if self.gebaren else None
+        self.pen_ids = [i for i in (self.pen_id, gum) if i is not None]
+        if self.pen_ids:
+            self.root.xinput_select_events([(i, xinput.PropertyEventMask) for i in self.pen_ids])
             self.d.flush()
+        self.pen_dichtbij()
         self.pen_nu = self.pen_knoppen = None
         self.pen_gewisseld()
 
     # --- pennen
+    def pen_dichtbij(self):
+        """Pen of gum komt of gaat, of de gebaren gaan aan of uit: vingers wel of niet laten rusten."""
+        if self.gebaren:
+            self.rust.zet(self.voor and self.gebaren.get_boolean('enabled'),
+                          any(pen_stand(self.d, i) for i in self.pen_ids))
+
     def pen_gewisseld(self):
         """Een pen komt bij het tablet: zijn knoppen instellen en onthouden dat hij er was."""
         stand = pen_stand(self.d, self.pen_id, True) if self.pen_id is not None else None
@@ -995,6 +1083,7 @@ class Intuos:
         """Alleen voor Wayland; onder X11 regelt xsetwacom de toetsen."""
 
     def opruimen(self):
+        self.rust.los()
         if self.pad:
             xset('Pen stylus', 'Button', 1, 'button +1')
             self.tijdelijk, self.muis = None, None
@@ -1031,6 +1120,7 @@ class Intuos:
         if nieuw is None or nieuw == self.voor:
             return
         self.voor = nieuw
+        self.pen_dichtbij()         # een andere gebruiker moet het aanraakscherm kunnen gebruiken
         print(time.strftime('%H:%M:%S'), T('gebruiker terug') if nieuw else T('andere gebruiker actief'), flush=True)
         if nieuw:
             self.herstel()
@@ -1204,7 +1294,10 @@ class Intuos:
                 self.venster_gewisseld()
             elif e.type == 35 and getattr(e, 'extension', 0) == self.xi and isinstance(e.data, bytes):
                 if e.evtype == xinput.PropertyEvent:
-                    if struct.unpack_from('=H', e.data, 0)[0] == self.pen_id:
+                    van = struct.unpack_from('=H', e.data, 0)[0]
+                    if van in self.pen_ids:
+                        self.pen_dichtbij()
+                    if van == self.pen_id:
                         self.pen_gewisseld()
                     continue
                 code = struct.unpack_from('=I', e.data, 6)[0]

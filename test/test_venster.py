@@ -156,6 +156,75 @@ class Toepassen(unittest.TestCase):
 
 
 @unittest.skipUnless(os.environ.get('DISPLAY'), 'geen scherm')
+class Gebaren(Toepassen):
+    """Het tabblad Gebaren van de Companion, met de instellingen van Cinnamon in het geheugen."""
+    def setUp(self):
+        import instellingen as n
+        if not n.Gio.SettingsSchemaSource.get_default().lookup(n.kern.GEBAREN, True):
+            self.skipTest('geen Cinnamon')
+        p = mock.patch.object(n.kern, 'CINTIQ', True)
+        p.start()
+        self.addCleanup(p.stop)
+        # na het sluiten van het venster, en voordat CINTIQ terugspringt
+        self.addCleanup(self.uitlopen)
+        super().setUp()
+        self.echt = n.kern.gebaren()
+        for k in self.echt.props.settings_schema.list_keys():
+            self.echt.reset(k)
+
+    def uitlopen(self):
+        """Laat wachtende timers van het venster aflopen."""
+        klaar = []
+        self.n.GLib.timeout_add(100, lambda: klaar.append(1))
+        while not klaar:
+            self.Gtk.main_iteration()
+
+    def rij(self, sleutel):
+        r = self.w.gebaar(sleutel)
+        self.addCleanup(r.destroy)
+        return r.get_children()
+
+    def test_gebaar_kiezen(self):
+        keuze, opdracht = self.rij('swipe-left-3')
+        keuze.set_active_id('CLOSE')
+        self.assertTrue(self.w.gewijzigd())
+        self.assertNotEqual(self.echt.get_string('swipe-left-3'), 'CLOSE::end')
+        self.w.bewaar()
+        self.assertEqual(self.echt.get_string('swipe-left-3'), 'CLOSE::end')
+        self.assertFalse(self.w.gewijzigd())
+        for actie, tekst, goed in (('EXEC', '', ''), ('EXEC', 'xed --new-window', 'EXEC::xed --new-window::end'),
+                                   ('ZOOM_IN', '', 'ZOOM_IN::50::end'), ('niets', '', '')):
+            keuze.set_active_id(actie)
+            opdracht.set_text(tekst)
+            self.w.bewaar()
+            self.assertEqual(self.echt.get_string('swipe-left-3'), goed)
+
+    def test_moment_en_onbekende_actie_blijven_staan(self):
+        self.echt.set_string('tap-2', 'NIEUW::start')
+        keuze, _ = self.rij('tap-2')
+        self.assertEqual(keuze.get_active_id(), 'NIEUW')
+        keuze.set_active_id('CLOSE')
+        self.assertEqual(self.w.gebaren.get_string('tap-2'), 'CLOSE::start')
+
+    def test_nooit_aan(self):
+        self.w.gebaren.set_boolean('enabled', True)
+        self.w.bewaar()
+        self.w.vul_vak(5)
+        self.w.vul_vak(5)
+        self.assertFalse(self.w.gewijzigd())        # opnieuw opbouwen verandert niets
+        self.w.gebaren.set_boolean('enabled', False)
+        self.w.vul_vak(5)
+        self.assertTrue(self.echt.get_boolean('enabled'))
+        self.w.bewaar()
+        self.assertFalse(self.echt.get_boolean('enabled'))
+
+    def test_alle_gebaren_bestaan(self):
+        n = self.n
+        bestaat = set(self.echt.props.settings_schema.list_keys())
+        self.assertLessEqual({'%s-%d' % (s, i) for s, _ in n.GEBAAR_SOORTEN for i in range(2, 6)}, bestaat)
+
+
+@unittest.skipUnless(os.environ.get('DISPLAY'), 'geen scherm')
 class Companion(unittest.TestCase):
     EIGEN, LOS = ('LVDS-1', 'Eigen', (1920, 1080, 0, 0)), ('HDMI-1', 'Los', (1200, 1920, 1920, 0))
 

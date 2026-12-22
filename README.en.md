@@ -16,6 +16,8 @@ driver does. It also works on the **Wacom Cintiq Companion** (the first one, DTH
 - **Pen:** pressure feel and the two side buttons, separately for each pen. Pick up another pen and it is
   recognised and gets its own settings.
 - **Mapping:** all screens, one screen or part of one; pen or mouse mode; left- or right-handed.
+- **Gestures (Cintiq Companion only):** choose what each gesture with two to five fingers does. They are off while the
+  pen is near, or set them to **Never on**. This needs Cinnamon and `touchegg`.
 - **Per application:** presets for Krita, GIMP, Photopea, Inkscape and Blender.
 - **Recovery:** after suspend, user switching and reconnecting.
 - **System Settings:** on Linux Mint and other systems with Cinnamon, you choose whether the settings also appear
@@ -43,7 +45,7 @@ On the Cintiq Companion:
 Download the `.deb` from [Releases](../../releases), then run this in the folder it is in:
 
 ```bash
-sudo apt install ./intuos4-linux_1.11.0_all.deb
+sudo apt install ./intuos4-linux_1.12.0_all.deb
 ```
 
 All you need is an internet connection: `apt` fetches whatever is missing, which on Linux Mint is usually just
@@ -90,9 +92,12 @@ the regular Cinnamon session (X11) when you log in.
 
 ## Permissions
 
-The package lets regular users write to the tablet's displays and ring LED. The logged-in user also gets access to
-`/dev/uinput`, which is only needed on Wayland. Any program run by that user can then simulate key presses, as is always
-possible on X11.
+The package lets regular users write to the tablet's displays and ring LED. On the Cintiq Companion, the logged-in user
+also gets access to the touchscreen, so it can be paused near the pen. Programs run by that user can then read or block
+touches.
+
+The logged-in user also gets access to `/dev/uinput`, which is only needed on Wayland. Any program run by that user can
+then simulate key presses, as is always possible on X11.
 
 ## Building
 

@@ -130,7 +130,7 @@ class Instellingen(unittest.TestCase):
 
 class Sessie(unittest.TestCase):
     def setUp(self):
-        self.t = SimpleNamespace(voor=True, herstel=mock.Mock())
+        self.t = SimpleNamespace(voor=True, herstel=mock.Mock(), pen_dichtbij=mock.Mock())
         p = mock.patch('builtins.print')
         p.start()
         self.addCleanup(p.stop)
@@ -334,6 +334,85 @@ class Update(unittest.TestCase):
 
     def test_niets_veranderd(self):
         self.assertEqual(self.draai(False), [])
+
+
+class Vingerrust(unittest.TestCase):
+    """Het aanraakscherm van de Companion staat stil bij de pen, en nooit midden in een aanraking."""
+    def setUp(self):
+        import intuos4
+        test = self
+        self.nu, self.raak, self.vast, self.fout = 0.0, [], False, None
+
+        class Scherm:
+            def active_keys(self):
+                return test.raak
+
+            def grab(self):
+                if test.fout:
+                    raise test.fout
+                test.vast = True
+
+            def close(self):
+                test.vast = False
+        self.r = intuos4.Vingerrust(Scherm, lambda: self.nu)
+        p = mock.patch.object(intuos4.GLib, 'timeout_add', return_value=1)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def verder(self, sec):
+        self.nu += sec
+        if self.r.loopt:
+            self.r.tik()
+
+    def test_uit_bij_de_pen_en_daarna_weer_aan(self):
+        self.r.zet(True, True)
+        self.assertTrue(self.vast)
+        self.r.zet(True, False)
+        self.verder(.3)
+        self.assertTrue(self.vast)
+        self.verder(.4)
+        self.assertFalse(self.vast)
+        self.assertIsNone(self.r.loopt and self.r.tik() or None)
+
+    def test_hand_op_het_scherm_houdt_het_stil(self):
+        self.r.zet(True, True)
+        self.r.zet(True, False)
+        self.raak = [330]
+        self.verder(5)
+        self.assertTrue(self.vast)
+        self.raak = []
+        self.verder(.1)
+        self.assertFalse(self.vast)
+
+    def test_niet_vastpakken_tijdens_een_aanraking(self):
+        self.raak = [330]
+        self.r.zet(True, True)
+        self.assertFalse(self.vast)
+        self.raak = []
+        self.verder(.05)
+        self.assertTrue(self.vast)
+
+    def test_pen_komt_snel_terug(self):
+        self.r.zet(True, True)
+        self.r.zet(True, False)
+        self.verder(.3)
+        self.r.zet(True, True)
+        self.verder(5)
+        self.assertTrue(self.vast)
+
+    def test_nooit_aan_en_andere_gebruiker(self):
+        self.r.zet(False, True)
+        self.assertFalse(self.vast)
+        self.r.zet(True, True)
+        self.r.zet(False, True)
+        self.assertFalse(self.vast)
+
+    def test_geen_toegang(self):
+        self.fout = PermissionError(13, 'geen toegang')
+        with mock.patch('builtins.print'):
+            self.r.zet(True, True)
+        self.assertFalse(self.vast)
+        self.assertIsNone(self.r.loopt)
 
 
 if __name__ == '__main__':

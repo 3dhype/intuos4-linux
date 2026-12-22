@@ -1,6 +1,9 @@
 # Laat gewone gebruikers de schermpjes en het ringlampje van de Wacom Intuos4 aansturen.
 ACTION!="remove", SUBSYSTEM=="hid", DRIVER=="wacom", KERNEL=="0003:056A:00B9.*|0003:056A:00BA.*|0003:056A:00BB.*|0003:056A:00BC.*", RUN+="/bin/sh -c 'chmod a+w /sys%p/wacom_led/button*_rawimg /sys%p/wacom_led/buttons_luminance /sys%p/wacom_led/status_led0_select'"
 
+# Cintiq Companion: de ingelogde gebruiker mag het aanraakscherm stilzetten zolang de pen in de buurt is.
+ACTION!="remove", SUBSYSTEM=="input", KERNEL=="event*", ATTRS{idVendor}=="056a", ATTRS{idProduct}=="030c", TAG+="uaccess"
+
 # Alleen nodig voor Wayland: de ingelogde gebruiker mag de knoppen lezen en toetsen nabootsen.
 ACTION!="remove", SUBSYSTEM=="input", KERNEL=="event*", ATTRS{idVendor}=="056a", ATTRS{idProduct}=="00b9|00ba|00bb|00bc", TAG+="uaccess"
 ACTION!="remove", SUBSYSTEM=="misc", KERNEL=="uinput", TAG+="uaccess", OPTIONS+="static_node=uinput"

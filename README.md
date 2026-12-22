@@ -17,6 +17,8 @@ de **Wacom Cintiq Companion** (de eerste, DTH-W1300).
 - **Pen:** drukgevoeligheid en de twee penknoppen, apart voor elke pen. Pak je een andere pen, dan herkent
   het programma hem en gelden zijn eigen instellingen.
 - **Scherm:** alle schermen, één scherm of een deel; pen- of muismodus; links- of rechtshandig.
+- **Gebaren (alleen Cintiq Companion):** kies per gebaar met twee tot vijf vingers wat het doet. Ze staan uit zolang de
+  pen in de buurt is, of zet ze op **Nooit aan**. Hiervoor zijn Cinnamon en `touchegg` nodig.
 - **Per programma:** met voorinstellingen voor Krita, GIMP, Photopea, Inkscape en Blender.
 - **Herstel:** na slaapstand, wisselen van gebruiker en opnieuw aansluiten.
 - **Systeeminstellingen:** op Linux Mint en andere systemen met Cinnamon kies je zelf of de instellingen ook
@@ -45,7 +47,7 @@ Op de Cintiq Companion:
 Download de `.deb` bij [Releases](../../releases) en installeer hem in de map waar hij staat:
 
 ```bash
-sudo apt install ./intuos4-linux_1.11.0_all.deb
+sudo apt install ./intuos4-linux_1.12.0_all.deb
 ```
 
 Je hebt alleen internet nodig: `apt` haalt zelf op wat ontbreekt, op Linux Mint meestal alleen `python3-evdev`. Een
@@ -94,9 +96,12 @@ alles gebruiken, kies dan bij het aanmelden de gewone Cinnamon-sessie (X11).
 
 ## Rechten
 
-Het pakket geeft gewone gebruikers toegang tot de schermpjes en het ringlampje van het tablet. De ingelogde gebruiker
-krijgt ook toegang tot `/dev/uinput`, dat alleen voor Wayland nodig is. Elk programma van die gebruiker kan dan toetsen
-nabootsen, zoals dat onder X11 altijd al kan.
+Het pakket geeft gewone gebruikers toegang tot de schermpjes en het ringlampje van het tablet. Op de Cintiq Companion
+krijgt de ingelogde gebruiker ook toegang tot het aanraakscherm, om dat bij de pen stil te zetten. Programma's van die
+gebruiker kunnen dan aanrakingen lezen of blokkeren.
+
+De ingelogde gebruiker krijgt verder toegang tot `/dev/uinput`, dat alleen voor Wayland nodig is. Elk programma van die
+gebruiker kan dan toetsen nabootsen, zoals dat onder X11 altijd al kan.
 
 ## Zelf bouwen
 

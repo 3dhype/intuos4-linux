@@ -1,7 +1,7 @@
 #!/bin/sh
 # Bouwt intuos4-linux_<versie>_all.deb in de map uit/
 set -eu
-VERSIE=1.11.0     # ook bijwerken: pakket/changelog en CHANGELOG.md
+VERSIE=1.12.0     # ook bijwerken: pakket/changelog en CHANGELOG.md
 BEHEERDER='3dhype <noreply@example.invalid>'
 cd "$(dirname "$0")"
 D=$(mktemp -d); trap 'rm -rf "$D"' EXIT
@@ -30,6 +30,7 @@ Architecture: all
 Maintainer: $BEHEERDER
 Installed-Size: $(du -sk "$D/usr" | cut -f1)
 Depends: python3 (>= 3.8), python3-gi, python3-gi-cairo, gir1.2-gtk-3.0, python3-pil, python3-xlib, python3-evdev, xserver-xorg-input-wacom, fonts-dejavu-core, udev
+Suggests: touchegg
 Section: utils
 Priority: optional
 Description: keys, ring and OLED displays for Wacom Intuos4 and Companion
