@@ -130,6 +130,11 @@ gebruiker kan dan toetsen nabootsen, zoals dat onder X11 altijd al kan.
 ./maak-deb.sh       # maakt uit/intuos4-linux_<versie>_all.deb
 ```
 
+## Ook van 3dhype
+
+- [magicmouse-linux](https://github.com/3dhype/magicmouse-linux): snelheid, scrollen en accu van de Apple Magic Mouse
+- [airpods-linux](https://github.com/3dhype/airpods-linux): accu, ruisonderdrukking en pauzeren voor Apple AirPods
+
 ## Licentie
 
 [GPL-3.0 of later](LICENSE). Dit project is niet van Wacom en wordt er niet door ondersteund. Gemaakt met hulp van Claude.

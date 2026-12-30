@@ -127,6 +127,11 @@ then simulate key presses, as is always possible on X11.
 ./maak-deb.sh       # builds uit/intuos4-linux_<version>_all.deb
 ```
 
+## Also by 3dhype
+
+- [magicmouse-linux](https://github.com/3dhype/magicmouse-linux/blob/main/README.en.md): speed, scrolling and battery of the Apple Magic Mouse
+- [airpods-linux](https://github.com/3dhype/airpods-linux/blob/main/README.en.md): battery, noise control and pausing for Apple AirPods
+
 ## License
 
 [GPL-3.0 or later](LICENSE). Not made or endorsed by Wacom. Made with help from Claude.
