@@ -1,13 +1,13 @@
 #!/bin/sh
 # Bouwt intuos4-linux_<versie>_all.deb in de map uit/
 set -eu
-VERSIE=1.12.0     # ook bijwerken: pakket/changelog en CHANGELOG.md
+VERSIE=1.13.0     # ook bijwerken: pakket/changelog en CHANGELOG.md
 BEHEERDER='3dhype <noreply@example.invalid>'
 cd "$(dirname "$0")"
 D=$(mktemp -d); trap 'rm -rf "$D"' EXIT
 chmod 755 "$D"
 L=$D/usr/share/intuos4-linux
-install -Dm755 -t "$L" src/intuos4.py src/instellingen.py src/wayland.py src/taal.py
+install -Dm755 -t "$L" src/intuos4.py src/instellingen.py src/wayland.py src/taal.py src/kleur.py
 install -d "$D/usr/bin" "$D/DEBIAN"
 printf '#!/bin/sh\nexec /usr/bin/python3 -u /usr/share/intuos4-linux/intuos4.py "$@"\n' > "$D/usr/bin/intuos4-daemon"
 printf '#!/bin/sh\nexec /usr/bin/python3 /usr/share/intuos4-linux/instellingen.py "$@"\n' > "$D/usr/bin/intuos4-instellingen"

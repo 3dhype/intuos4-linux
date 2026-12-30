@@ -47,7 +47,7 @@ Op de Cintiq Companion:
 Download de `.deb` bij [Releases](../../releases) en installeer hem in de map waar hij staat:
 
 ```bash
-sudo apt install ./intuos4-linux_1.12.0_all.deb
+sudo apt install ./intuos4-linux_1.13.0_all.deb
 ```
 
 Je hebt alleen internet nodig: `apt` haalt zelf op wat ontbreekt, op Linux Mint meestal alleen `python3-evdev`. Een

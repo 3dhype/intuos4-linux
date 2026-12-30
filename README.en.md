@@ -46,7 +46,7 @@ On the Cintiq Companion:
 Download the `.deb` from [Releases](../../releases), then run this in the folder it is in:
 
 ```bash
-sudo apt install ./intuos4-linux_1.12.0_all.deb
+sudo apt install ./intuos4-linux_1.13.0_all.deb
 ```
 
 All you need is an internet connection: `apt` fetches whatever is missing, which on Linux Mint is usually just

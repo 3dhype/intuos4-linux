@@ -17,6 +17,7 @@ from gi.repository import Gtk, Gdk, Gio, GLib
 from PIL import Image, ImageDraw, ImageFont
 from Xlib import X, XK, display
 from Xlib.ext import xinput, xtest
+import kleur
 from taal import T
 
 # ---------------------------------------------------------------- instellingen
@@ -950,7 +951,7 @@ class Radiaal(Venster):
         self.vlak(cr, 2 * R, 2 * R)
         for i, (naam, _t) in enumerate(self.keuzes):
             m = i * math.pi / 4 - math.pi / 2
-            cr.set_source_rgba(*((.2, .45, .8, .96) if i == self.over else (.1, .1, .12, .93)))
+            cr.set_source_rgba(*((*kleur.vlak(), .96) if i == self.over else (.1, .1, .12, .93)))
             cr.new_path()
             cr.arc(R, R, R - 2, m - .38, m + .38); cr.arc_negative(R, R, 46, m + .36, m - .36)
             cr.close_path(); cr.fill_preserve()

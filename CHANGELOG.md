@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 1.13.0 (30 december 2026)
+
+- De tekeningen en het radiaalmenu volgen de accentkleur van het thema: groen bij een groen Mint-thema, blauw bij een blauw
+
 ## 1.12.0 (22 december 2026)
 
 - Cintiq Companion: nieuw tabblad Gebaren. Kies per gebaar met twee tot vijf vingers wat het doet

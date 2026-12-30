@@ -415,5 +415,23 @@ class Vingerrust(unittest.TestCase):
         self.assertIsNone(self.r.loopt)
 
 
+class Themakleur(unittest.TestCase):
+    def test_tint_houdt_de_kleur(self):
+        import colorsys, kleur
+        for k in ((.21, .66, .33), (.36, .44, .73), (.95, .95, .2), (0, 0, 0), (1, 1, 1), (.5, .5, .5)):
+            uit = kleur.tint(k, .38, .56)
+            h, l, s = colorsys.rgb_to_hls(*uit)
+            self.assertTrue(.379 <= l <= .561)
+            if colorsys.rgb_to_hls(*k)[2] > .1:
+                self.assertAlmostEqual(h, colorsys.rgb_to_hls(*k)[0], 3)
+
+    def test_geen_vast_blauw_meer(self):
+        map_ = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src')
+        for naam in os.listdir(map_):
+            if naam.endswith('.py') and naam != 'kleur.py':
+                with open(os.path.join(map_, naam)) as f:
+                    self.assertNotRegex(f.read(), r'\.45, \.62, 1|\.21, \.32, \.56|\.3, \.5, \.95|\.2, \.45, \.8')
+
+
 if __name__ == '__main__':
     unittest.main()

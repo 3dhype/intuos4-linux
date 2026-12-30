@@ -5,6 +5,7 @@ import gettext, json, math, os, sys, time
 import cairo
 sys.dont_write_bytecode = True
 import intuos4 as kern
+import kleur as thema
 from gi.repository import Gtk, Gdk, GdkPixbuf, Gio, GLib
 from PIL import Image
 from Xlib import display
@@ -217,9 +218,9 @@ class Sleepvlak(Gtk.DrawingArea):
         for v, vul in ((self.licht and self.licht(), .15), (self.vlak, .45)):
             if v:
                 blok(v)
-                cr.set_source_rgba(.3, .5, .95, vul)
+                cr.set_source_rgba(*thema.lijn(), vul)
                 cr.fill_preserve()
-                cr.set_source_rgb(.45, .62, 1)
+                cr.set_source_rgb(*thema.lijn())
                 cr.stroke()
         cr.set_source_rgb(1, 1, 1)
         cr.set_font_size(12)
@@ -237,10 +238,10 @@ def rond(cr, x, y, b, h, r):
 
 
 def nummer(cr, n, x, y, r=9):
-    """Blauw rondje met een nummer."""
+    """Rondje in de themakleur met een nummer."""
     cr.new_path()
     cr.arc(x, y, r, 0, 2 * math.pi)
-    cr.set_source_rgb(.45, .62, 1)
+    cr.set_source_rgb(*thema.bol())
     cr.fill()
     cr.set_source_rgb(1, 1, 1)
     cr.set_font_size(12)
@@ -317,7 +318,7 @@ class Pentekening(Gtk.DrawingArea):
             cr.fill()
         cr.set_font_size(12)
         for n, x, ty in ((1, 8, y - 8), (2, 143, y - 18), (3, 181, y - 18), (4, 404, y - 10)):
-            cr.set_source_rgb(.45, .62, 1)
+            cr.set_source_rgb(*thema.lijn())
             cr.move_to(x, ty - 2)
             cr.line_to(x, 16)
             cr.stroke()
@@ -333,9 +334,9 @@ def teken_companion(cr, actief=True, naam='', nummers=False):
     cr.set_line_width(1.2)
     cr.stroke()
     cr.rectangle(*COMPANION_BEELD)
-    cr.set_source_rgb(*((.21, .32, .56) if actief else (.16, .16, .19)))
+    cr.set_source_rgb(*(thema.vlak() if actief else (.16, .16, .19)))
     cr.fill_preserve()
-    cr.set_source_rgb(*((.45, .62, 1) if actief else (.36, .36, .4)))
+    cr.set_source_rgb(*(thema.lijn() if actief else (.36, .36, .4)))
     cr.set_line_width(1)
     cr.stroke()
     midden_tekst(cr, naam, *COMPANION_BEELD)
@@ -414,7 +415,7 @@ class Knoppentekening(Gtk.DrawingArea):
 
 
 class Companiontekening(Gtk.DrawingArea):
-    """De Companion met de schermen die eraan hangen. Blauw is het scherm waar de pen werkt; klik om te kiezen."""
+    """De Companion met de schermen die eraan hangen. Het gekleurde scherm is waar de pen werkt; klik om te kiezen."""
     B2 = 170        # breedte van een los scherm
 
     def __init__(self, schermen, eigen, doel, kies):
@@ -465,9 +466,9 @@ class Companiontekening(Gtk.DrawingArea):
                 cr.set_line_width(1.2)
                 cr.stroke()
                 cr.rectangle(6, 6, b - 12, h - 12)
-                cr.set_source_rgb(*((.21, .32, .56) if actief else (.16, .16, .19)))
+                cr.set_source_rgb(*(thema.vlak() if actief else (.16, .16, .19)))
                 cr.fill_preserve()
-                cr.set_source_rgb(*((.45, .62, 1) if actief else (.36, .36, .4)))
+                cr.set_source_rgb(*(thema.lijn() if actief else (.36, .36, .4)))
                 cr.set_line_width(1)
                 cr.stroke()
                 midden_tekst(cr, naam, 0, 0, b, h)
@@ -538,7 +539,7 @@ class Proefvlak(Gtk.DrawingArea):
         dik = 4 + druk * 24 if gum else 1 + druk * 9
         (x0, y0), (x1, y1) = self.vorig, (e.x, e.y)
         cr = cairo.Context(self.beeld)
-        cr.set_source_rgb(*((.1, .1, .11) if gum else (.45, .62, 1)))
+        cr.set_source_rgb(*((.1, .1, .11) if gum else thema.lijn()))
         cr.set_line_width(dik)
         cr.set_line_cap(cairo.LINE_CAP_ROUND)
         cr.move_to(x0, y0)

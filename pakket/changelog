@@ -1,3 +1,9 @@
+intuos4-linux (1.13.0) unstable; urgency=low
+
+  * De tekeningen volgen de accentkleur van het thema.
+
+ -- 3dhype <noreply@example.invalid>  Wed, 30 Dec 2026 17:10:00 +0100
+
 intuos4-linux (1.12.0) unstable; urgency=low
 
   * Cintiq Companion: gebaren instellen, uit bij de pen of nooit aan.
